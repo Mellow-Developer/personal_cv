@@ -1,6 +1,6 @@
 # Interactive CV
 
-Static interactive CV for **Erfan Ghasemi**: a Three.js scene (`index.html` + `style.css` + `data.js` + `iron_giant.glb`) with no build step and no Node/npm dependency.
+Static interactive CV for **Erfan Ghasemi**: a Three.js scene (`index.html` + `style.css` + `data.js` + `giant_robot.glb`) with no build step and no Node/npm dependency.
 
 ## Prerequisites
 
@@ -47,7 +47,7 @@ Serve over HTTP (not `file://`) so modules/assets and CORS-sensitive loads behav
 | `index.html` | App shell + Three.js scene logic |
 | `style.css` | Styles |
 | `data.js` | CV content |
-| `iron_giant.glb` | 3D model |
+| `giant_robot.glb` | 3D model |
 | `favicon.png`, `icons/`, `manifest.json` | Icons / PWA manifest |
 | `serve.sh` | Local static server helper |
 
@@ -59,7 +59,7 @@ If you want a clean deploy directory:
 
 ```bash
 mkdir -p dist
-cp index.html style.css data.js favicon.png manifest.json iron_giant.glb dist/
+cp index.html style.css data.js favicon.png manifest.json giant_robot.glb dist/
 cp -R icons dist/
 ```
 
@@ -92,7 +92,7 @@ server {
     }
 
     # Optional: longer cache for the large model
-    location = /iron_giant.glb {
+    location = /giant_robot.glb {
         add_header Cache-Control "public, max-age=31536000, immutable";
     }
 }
@@ -120,3 +120,12 @@ Then reverse-proxy port 8080 from nginx/Caddy. Prefer a dedicated static server 
 ## License / content
 
 Personal CV project; update `data.js` to change content without touching the scene code.
+
+### Third-party credits & IP notes
+
+- **3D model** (`giant_robot.glb`): "Iron Giant" by [sanyaork](https://sketchfab.com/sanyaork) on Sketchfab, licensed [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Attribution is shown in the page footer and kept in the GLB metadata; the licence is **non-commercial**, so this site must not be monetised or used to promote paid services. The character itself is a Warner Bros. property; this is an unofficial fan tribute with no affiliation or endorsement. The character name is deliberately not used in the page title, icons, or file names. If the site is ever used commercially, replace the model with an original or properly licensed one.
+- **Icons / favicon**: original monogram created for this project.
+- **Train props** (`assets/train/`): original work for this project.
+- **App icons** (`assets/apps/`): icons of apps the author worked on; trademarks belong to their respective owners and are shown only to describe the author's work.
+- **Three.js** (MIT) is loaded from unpkg.
+

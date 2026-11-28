@@ -1,4 +1,4 @@
-/* Night-time 1950s Maine world around the Iron Giant: sky, terrain, forest, village, lighthouse, mist.
+/* Night-time 1950s Maine world around the giant robot: sky, terrain, forest, village, lighthouse, mist.
    buildWorld(THREE, scene, { assetBase }) -> { terrain, moonDir, lightDir, heightAt, update(t, dark) } */
 (function (global) {
   'use strict';

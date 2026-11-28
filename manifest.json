@@ -1,12 +1,12 @@
 {
-    "name": "interactive_cv",
-    "short_name": "interactive_cv",
+    "name": "Erfan Ghasemi",
+    "short_name": "Erfan Ghasemi",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A flutter project to use as an interactive cv",
-    "orientation": "portrait-primary",
+    "background_color": "#0d1630",
+    "theme_color": "#0d1630",
+    "description": "Erfan Ghasemi \u2014 interactive 3D CV",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {

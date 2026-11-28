@@ -247,7 +247,7 @@ const CV_DATA = {
 
   projects: {
     label: "Selected Apps & Packages",
-    color: "#C77DFF",
+    color: "#5AA9FF",
     icon: "🚀",
     content: {
       items: [

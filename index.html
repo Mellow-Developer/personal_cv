@@ -3,21 +3,28 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Erfan Ghasemi — Interactive CV</title>
-  <link rel="icon" type="image/png" href="favicon.png" />
+  <title>Erfan Ghasemi</title>
+  <link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/Icon-192.png?v=4" />
+  <link rel="shortcut icon" href="favicon.ico?v=4" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=4" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0d1630" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
 
   <div id="canvas-container"></div>
-  <div id="loading"><div class="ld-inner"><div class="ld-title">Erfan Ghasemi</div><div class="ld-sub">Interactive CV</div><div class="ld-bar"><div class="ld-fill" id="ld-fill"></div></div><div class="ld-pct" id="ld-pct">Waking the Giant &middot; 0%</div></div></div>
+  <div id="loading"><div class="ld-inner"><div class="ld-title">Erfan Ghasemi</div><div class="ld-sub">Software Engineer</div><div class="ld-bar"><div class="ld-fill" id="ld-fill"></div></div><div class="ld-pct" id="ld-pct">Waking the Giant &middot; 0%</div></div></div>
   <div id="tooltip"></div>
   <div id="hint">Loading character...</div>
 
   <div id="nameplate">
     <h1>Erfan Ghasemi</h1>
-    <p>Flutter / Mobile Team Lead</p>
+    <p>Software Engineer</p>
   </div>
+
+  <div id="credits">Fan tribute &middot; 3D model &ldquo;Iron Giant&rdquo; by <a href="https://sketchfab.com/3d-models/iron-giant-d8d4fd79b40b4fc88f6d36ac58f22a29" target="_blank" rel="noopener noreferrer">sanyaork</a> (<a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC 4.0</a>) &middot; The Iron Giant &copy; Warner Bros. &mdash; not affiliated or endorsed &middot; non-commercial portfolio</div>
 
   <!-- Card overlay -->
   <div id="card-overlay">
@@ -144,9 +151,11 @@
     return header + (body[key] ? body[key]() : '');
   }
 
+  var openCardKey = null;
   function openCard(sectionKey) {
     var data = CV_DATA[sectionKey];
     if (!data) return;
+    openCardKey = sectionKey;
     cardContent.innerHTML = buildCardHTML(sectionKey, data);
     overlay.classList.add('active');
     requestAnimationFrame(function() {
@@ -159,6 +168,7 @@
     });
   }
   function closeCard() {
+    openCardKey = null;
     card.classList.remove('open');
     overlay.classList.remove('active');
   }
@@ -175,11 +185,11 @@
   }
   var rebreakTrackHook = null;
   function closeOverlayAndReset() {
-    // Do not play the exit “run” — snap Giant + camera to idle, then close the card
+    var wasWorks = openCardKey === 'works';
     if (idleSnapHook) idleSnapHook();
     else resetActive();
-    // Works close must re-break the rail (train moves clear of the gap if needed)
-    if (rebreakTrackHook) rebreakTrackHook();
+    // Only closing the Works card re-breaks the rail; other cards must not touch the train.
+    if (wasWorks && rebreakTrackHook) rebreakTrackHook();
     closeCard();
   }
 
@@ -297,10 +307,11 @@
     education:  new THREE.Color(0xFFD93D),
     works:      new THREE.Color(0xC77DFF),
     contact:    new THREE.Color(0xFF9A3C),
+    projects:   new THREE.Color(0x5AA9FF),
   };
   var SECTION_LABELS = {
     about:'About Me', skills:'Skills', experience:'Experience',
-    education:'Education', works:'Broken track — help the Giant', contact:'Contact',
+    education:'Education', works:'Broken track — help the Giant', contact:'Contact', projects:'Apps & Packages',
   };
 
   // ── Robot mesh list (populated after GLTF loads, used for direct raycasting) ──
@@ -315,12 +326,13 @@
     education:  new THREE.Vector3(0,    0.9,  0),
     experience: new THREE.Vector3(-0.4, 0.9,  0),
     skills:     new THREE.Vector3( 0.4, 0.9,  0),
-    contact:    new THREE.Vector3(0,    0.25, 0),
+    contact:    new THREE.Vector3(0.3,  0.25, 0),
+    projects:   new THREE.Vector3(-0.3, 0.25, 0),
     works:      new THREE.Vector3(4.2,  0.3,  0),
   };
 
   // Map a world-space hit point on the robot → section
-  // Tuned for the Iron Giant's proportions:
+  // Tuned for the model's proportions:
   //   large head (~top 28%), wide torso, arms wide out, shorter legs (~bottom 28%)
   var lastLegSide = 1;   // -1 = screen-left leg, +1 = screen-right leg
   function getSectionFromPoint(pt) {
@@ -360,7 +372,7 @@
   // ── GLTF model ───────────────────────────────────────────────────────────
   var mixer = null;
   var MODEL_TARGET_HEIGHT = 4.0;     // world-units tall the model should appear
-  var MODEL_URL = 'iron_giant.glb';
+  var MODEL_URL = 'giant_robot.glb';
 
   var loader = new THREE.GLTFLoader();
   loader.load(
@@ -455,7 +467,7 @@
           'then open http://localhost:8080';
       } else {
         eb.textContent = 'Could not load ' + MODEL_URL + '\n\n' +
-          'Make sure iron_giant.glb sits next to index.html and the server is\n' +
+          'Make sure giant_robot.glb sits next to index.html and the server is\n' +
           'running from this folder (the file is ~40 MB, so check the network tab).\n\n' +
           'Error: ' + (err.message || err.target && err.target.status || err);
       }
@@ -532,17 +544,20 @@
   }
 
   // Continuous rails with a clear gap at the break (no scrap piles)
-  function buildRailArc(offset, u0, u1, segs, parent, mat) {
+  function railArcPoints(offset, u0, u1, segs) {
     var pts = [];
     for (var i = 0; i <= segs; i++) {
       var u = u0 + (u1 - u0) * (i / segs);
-      // wrap u into [0,1) for trackPoint when spanning the seam
       var uw = u - Math.floor(u);
       var p = trackPoint(uw);
       var t = trackTangent(uw);
       var side = new THREE.Vector3(-t.z, 0, t.x).normalize();
       pts.push(p.clone().addScaledVector(side, offset).add(new THREE.Vector3(0, 0.05, 0)));
     }
+    return pts;
+  }
+  function buildRailArc(offset, u0, u1, segs, parent, mat) {
+    var pts = railArcPoints(offset, u0, u1, segs);
     var curve = new THREE.CatmullRomCurve3(pts, false);
     var tube = new THREE.Mesh(
       new THREE.TubeGeometry(curve, Math.max(8, segs * 2), 0.055, 8, false),
@@ -621,33 +636,31 @@
     }
   }
 
-  // Broken rails = same tube iron as the path, only slightly shifted/yawed (not scrap piles)
+  // Broken rails = the exact same curved rail arc as the continuous path, cut in two halves.
+  // Geometry is built around each half's own pivot (world-aligned axes), so at home the pieces
+  // coincide with the fixed fill and the track; the wreck is only a position/rotation offset.
   (function() {
-    var half = 0.38;
-    var localCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0, -half),
-      new THREE.Vector3(0, 0, 0),
-      new THREE.Vector3(0, 0, half),
-    ], false);
-    [BREAK_START, BREAK_START + BREAK_COUNT - 1].forEach(function(ti, edge) {
-      var u = (ti + 0.5) / TRACK_SEGS;
-      var p = trackPoint(u);
-      var t = trackTangent(u);
-      var ang = Math.atan2(t.x, t.z);
-      var side = new THREE.Vector3(-t.z, 0, t.x).normalize();
+    var gapMid = (breakU0 + breakU1) / 2;
+    var halves = [[breakU0 - railPad * 2, gapMid + railPad * 0.5], [gapMid - railPad * 0.5, breakU1 + railPad * 2]];
+    halves.forEach(function(h, edge) {
+      var outward = (edge === 0 ? 1 : -1);
       [RAIL_GAUGE, -RAIL_GAUGE].forEach(function(off, ri) {
-        var homePos = p.clone().addScaledVector(side, off);
-        homePos.y = 0.1;
-        var homeRot = new THREE.Euler(0, ang, 0);
+        var segs = BREAK_COUNT * 6 + 4;
+        var pts = railArcPoints(off, h[0], h[1], segs);
+        var um = (h[0] + h[1]) / 2, um_w = um - Math.floor(um);
+        var pm = trackPoint(um_w), tm = trackTangent(um_w);
+        var sm = new THREE.Vector3(-tm.z, 0, tm.x).normalize();
+        var pivot = pm.clone().addScaledVector(sm, off).add(new THREE.Vector3(0, 0.05, 0));
+        var local = pts.map(function(p) { return p.clone().sub(pivot); });
         var stub = new THREE.Mesh(
-          new THREE.TubeGeometry(localCurve, 12, 0.055, 8, false),
+          new THREE.TubeGeometry(new THREE.CatmullRomCurve3(local, false), segs * 2, 0.055, 8, false),
           matRail
         );
-        // Mild break: still reads as that rail line, just knocked out of place
-        var outward = (edge === 0 ? 1 : -1);
-        var startPos = homePos.clone().addScaledVector(side, outward * (0.1 + ri * 0.04));
+        var homePos = pivot.clone();
+        var homeRot = new THREE.Euler(0, 0, 0);
+        var startPos = homePos.clone().addScaledVector(sm, outward * (0.1 + ri * 0.04));
         startPos.y += 0.03;
-        var startRot = new THREE.Euler(0.06 * outward, ang + outward * (0.18 + ri * 0.05), 0.05 * outward);
+        var startRot = new THREE.Euler(0.06 * outward, outward * (0.18 + ri * 0.05), 0.05 * outward);
         stub.position.copy(startPos);
         stub.rotation.copy(startRot);
         stub.castShadow = true;
@@ -1292,10 +1305,10 @@
     ['Bone036_046','Bone037_047',0.17,'contact', 1,0],
     ['Bone037_047','Bone038_048',0.15,'contact', 1,0],
     ['Bone038_048','Bone039_049',0.17,'contact', 1,0],
-    ['Bone070_050','Bone071_051',0.16,'contact',-1,0],
-    ['Bone071_051','Bone072_052',0.17,'contact',-1,0],
-    ['Bone072_052','Bone073_053',0.15,'contact',-1,0],
-    ['Bone073_053','Bone074_00', 0.17,'contact',-1,0],
+    ['Bone070_050','Bone071_051',0.16,'projects',-1,0],
+    ['Bone071_051','Bone072_052',0.17,'projects',-1,0],
+    ['Bone072_052','Bone073_053',0.15,'projects',-1,0],
+    ['Bone073_053','Bone074_00', 0.17,'projects',-1,0],
   ];
   var _ha = new THREE.Vector3(), _hb = new THREE.Vector3(), _hd = new THREE.Vector3(), _hw = new THREE.Vector3();
   function rayHitBody(ray) {
@@ -1585,6 +1598,41 @@
     })(i);
   }
 
+  var appIconTex = {};
+  function appIconTexture(key) {
+    if (appIconTex[key]) return appIconTex[key];
+    var im = appIconImgs[key];
+    if (!im || !im.complete || !im.naturalWidth) return null;
+    var c = document.createElement('canvas'); c.width = c.height = 128;
+    var g = c.getContext('2d');
+    pill(g, 0, 0, 128, 128, 28); g.clip(); g.drawImage(im, 0, 0, 128, 128);
+    appIconTex[key] = new THREE.CanvasTexture(c);
+    return appIconTex[key];
+  }
+  function spawnAppIcons(pos) {
+    if (typeof APP_ICONS === 'undefined') return;
+    Object.keys(APP_ICONS).forEach(function(key) {
+      var tex = appIconTexture(key);
+      if (!tex) return;
+      var m = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.4),
+        new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, transparent: true, opacity: 1 }));
+      scene.add(m);
+      m.position.copy(pos);
+      var vx = (Math.random() - 0.5) * 2.6, vy = 3.4 + Math.random() * 1.6, vz = 0.3 + Math.random() * 1.4;
+      var spin = (Math.random() - 0.5) * 5, t0 = Date.now() / 1000, last = t0;
+      fxList.push(function(now) {
+        var k = (now - t0) / 3.4, dt = now - last; last = now;
+        if (k >= 1) { disposeObj(m); return false; }
+        vy -= 2.6 * dt;
+        m.position.x += vx * dt; m.position.y = Math.max(0.2, m.position.y + vy * dt); m.position.z += vz * dt;
+        vx *= 0.99; vz *= 0.99;
+        m.rotation.z += spin * dt; m.rotation.y += spin * 0.4 * dt;
+        m.material.opacity = k > 0.75 ? 1 - (k - 0.75) / 0.25 : 1;
+        return true;
+      });
+    });
+  }
+
   // ── Data board: hangs from a rope + ring that falls out of the sky ─────────
   // The whole section is drawn ON the board face (no HTML dialog).
   var BOARD_BL = 0.9, BOARD_HALF = 0.76, BOARD_DROP = BOARD_BL + BOARD_HALF;   // ring → board centre
@@ -1817,7 +1865,7 @@
       lensObjs.push({ g: g, cv: cv, tex: tex, disc: disc, rim: rim, key: -1, page: 0, t0: LENS_T0 + i * 0.4 });
     });
   }
-  var LENS_CPS = 60, LENS_T0 = 2.9, LENS_R = 0.068, LENS_CAM_D = 0.3;
+  var LENS_CPS = 60, LENS_T0 = 3.25, LENS_R = 0.068, LENS_CAM_D = 0.3;
   function drawLens(L, pages, typed, t) {
     var page = pages[L.page], g = L.cv.getContext('2d'), S = 512, cx = 256;
     g.clearRect(0, 0, S, S);
@@ -1906,11 +1954,17 @@
   var A = { py: 0, pz: 0, rx: 0, ry: 0, rz: 0, eye: 0, dark: 0, lens: 0, hideUi: 0 };
   var act = null, impactT0 = -99, impactAmp = 0, shake = 0;
   var DELAY = { hand: Infinity, chest: 1.15, head: Infinity, stomp: 1.05, kick: 1.3, repair: Infinity };
-  var DATA_AT = { hand: 2.7, head: 3.3 };
-  var OUTD  = { hand: 1.35, chest: 0.75, head: 1.6, stomp: 0.25, kick: 0.25, repair: 0.9 };
-  var HEAD_Z = 2.4;
+  var DATA_AT = { hand: 2.7, head: 3.65 };
+  var OUTD  = { hand: 1.35, chest: 0.75, head: 4.4, stomp: 0.25, kick: 0.25, repair: 0.9 };
+  var HEAD_Z = 3.4;           // how far the Giant actually runs toward the camera
+  // Gait is driven by distance travelled, not by time: one step = the distance the planted foot
+  // sweeps back under the hip (2 * leg length * sin(swing)), so the feet don't skate over the ground.
+  var LEG_LEN = 1.46;
+  var RUN_AMP = 0.6, WALK_AMP = 0.5;
+  var RUN_STEP = 2 * LEG_LEN * Math.sin(RUN_AMP), WALK_STEP = 2 * LEG_LEN * Math.sin(WALK_AMP);
+  var HEAD_RUN_T = 2.0;       // seconds of the run
   var HEAD_LOOK = { yaw: -0.35, pitch: 0.1 };   // extra head turn (radians) so the face points at the camera
-  var CAM_F = new THREE.Vector3(0, 3.0, 8.0), TGT_F = new THREE.Vector3(0, 2.9, HEAD_Z);
+  var CAM_F = new THREE.Vector3(0, 3.0, 9.6), TGT_F = new THREE.Vector3(0, 2.9, HEAD_Z);
   var EYE_CAM = new THREE.Vector3(0, 0, 0.32);   // camera offset from the eye midpoint during the close-up
   var HAND_CAM = new THREE.Vector3(0, 0.05, 2.5);                                                     // camera offset when reading the board
   var HOME_CAM = new THREE.Vector3(0, 2.9, 12.5);
@@ -1951,7 +2005,8 @@
       case 'experience': kind = 'hand';  side = -1; break;
       case 'about':      kind = 'head';  break;
       case 'education':  kind = 'chest'; break;
-      case 'contact':    kind = lastLegSide < 0 ? 'stomp' : 'kick'; side = lastLegSide; break;
+      case 'contact':    kind = 'kick';  side =  1; break;
+      case 'projects':   kind = 'stomp'; side = -1; break;
       case 'works':      kind = 'repair'; side = 1; break;
       default:
         lastClickTime = now; lastSection = section;
@@ -1985,11 +2040,10 @@
     if (act && !act.out) { act.out = true; act.tOut = Date.now() / 1000; }
   }
   endActionHook = endAction;
-  // Close / Esc: arms & repair ease hinges back to idle (robot lower).
-  // Head / legs hard-snap so we never replay the run cycle.
+  // Close / Esc: arms, repair and head ease back to idle. Short leg moves hard-snap.
   function cancelActionToIdle() {
     window.__cvHoldRepair = false; // never freeze gest during return (debug snap must not stick)
-    if (act && !act.out && (act.kind === 'hand' || act.kind === 'chest' || act.kind === 'repair')) {
+    if (act && !act.out && (act.kind === 'hand' || act.kind === 'chest' || act.kind === 'repair' || act.kind === 'head')) {
       act.out = true;
       act.tOut = Date.now() / 1000;
       return;
@@ -3160,31 +3214,33 @@
         break;
       }
       case 'head': {
-        // Approach: clear run-in-place, then settle into face close-up.
-        // Exit: ease back with NO second run burst; snap home in finishAction.
-        var q  = act.out ? hold : ease(s / 1.5);
-        var runGate = act.out ? 0 : clamp01(1 - Math.abs(q - 0.45) / 0.45); // peak mid-approach only
-        var r  = runGate;
-        var g  = t * 11, sw = Math.sin(g) * 1.05 * r;
-        A.pz = HEAD_Z * q * 0.55;                 // less body slide — legs read clearly
-        A.py = Math.abs(Math.sin(g)) * 0.1 * r;
+        // Approach: the Giant really runs HEAD_Z units toward the camera, then the lights go out for the eye close-up.
+        // Exit: lights come back, camera retreats, and he walks slowly backwards to his spot.
+        var sl = act.out ? 0 : clamp01(s / HEAD_RUN_T);
+        var q  = act.out ? hold : ease(sl);
+        var r  = act.out ? 0 : Math.pow(Math.sin(Math.PI * sl), 0.6);
+        var wk = act.out ? Math.sin(Math.PI * (1 - hold)) : 0;
+        A.pz = HEAD_Z * q;
+        var g  = Math.PI * A.pz / RUN_STEP, sw = Math.sin(g) * RUN_AMP * r;
+        var gb = Math.PI * A.pz / WALK_STEP, swb = Math.sin(gb) * WALK_AMP * wk;
+        A.py = Math.abs(Math.sin(g)) * 0.1 * r + Math.abs(Math.sin(gb)) * 0.02 * wk;
         A.rx = 0.08 * r;
-        pw('Bone035_045', AX.x, -sw);
-        pw('Bone070_050', AX.x,  sw);
-        pw('Bone037_047', AX.x, Math.max(0,  Math.cos(g)) * 1.25 * r);
-        pw('Bone072_052', AX.x, Math.max(0, -Math.cos(g)) * 1.25 * r);
-        // Run arm pump on local shoulder flex only (no world-axis spin)
-        poseLocalSlerp('Bone040_015', [[AX.x,  sw * 0.85]], 1);
-        poseLocalSlerp('Bone055_030', [[AX.x, -sw * 0.85]], 1);
+        pw('Bone035_045', AX.x, -(sw + swb));
+        pw('Bone070_050', AX.x,  (sw + swb));
+        pw('Bone037_047', AX.x, Math.max(0,  Math.cos(g)) * 1.25 * r + Math.max(0,  Math.cos(gb)) * 0.55 * wk);
+        pw('Bone072_052', AX.x, Math.max(0, -Math.cos(g)) * 1.25 * r + Math.max(0, -Math.cos(gb)) * 0.55 * wk);
+        poseLocalSlerp('Bone040_015', [[AX.x,  sw * 0.85 + swb * 0.3]], 1);
+        poseLocalSlerp('Bone055_030', [[AX.x, -sw * 0.85 - swb * 0.3]], 1);
         pw('Bone003_03',  AX.x, 0.2 * r);
         pw('Bone006_06',  AX.x, HEAD_LOOK.pitch * q);
         pw('Bone006_06',  AX.y, HEAD_LOOK.yaw * q);
         var stp = Math.floor(g / Math.PI);
         if (r > 0.35 && stp !== act.step) { act.step = stp; shake = Math.max(shake, 0.045); }
-        A.dark = act.out ? hold : ease(s / 1.15);
-        A.eye  = act.out ? hold : ease((s - 0.3) / 0.5);
-        var z2 = act.out ? clamp01((hold - 0.4) * 2) : ease((s - 1.65) / 1.0);
-        A.lens = act.out ? clamp01((hold - 0.55) * 2.5) : ease((s - 2.4) / 0.75);
+        var dk = act.out ? clamp01((hold - 0.45) * 2.2) : ease((s - 0.7) / 1.3);
+        A.dark = dk;
+        A.eye  = act.out ? dk : ease((s - 0.3) / 0.5);
+        var z2 = act.out ? clamp01((hold - 0.4) * 2) : ease((s - 2.0) / 1.0);
+        A.lens = act.out ? clamp01((hold - 0.55) * 2.5) : ease((s - 2.75) / 0.75);
         _v1.lerpVectors(act.cam0, CAM_F, q); _v2.lerpVectors(act.tgt0, TGT_F, q);
         _v3.copy(act.eyeW); camera.position.lerpVectors(_v1, _v3.clone().add(EYE_CAM), z2);
         controls.target.lerpVectors(_v2, _v3, z2);
@@ -3286,7 +3342,7 @@
           impact(1.5); shake = Math.max(shake, 0.2);
           [0, 0.12, 0.24].forEach(function(d, i) { spawnRing(_v1, col, 2.4 + i * 1.1, 1.0, true, d); });
           spawnBurst(_v1, 0xcfc8bd, 50, 2.0, 5.0, 0.9, 0.09, 1.0);
-          spawnEnvelopes(_v1);
+          spawnAppIcons(_v1);
         }
         break;
       }
@@ -3298,12 +3354,13 @@
           var p0 = _v1.clone(), env = makeEnvelope(0.5), t0 = now;
           shake = Math.max(shake, 0.08);
           fxList.push(function(nw) {
-            var k = (nw - t0) / 1.15;
+            var k = (nw - t0) / 2.0;
             if (k >= 1) { disposeObj(env); return false; }
             var e = 1 - Math.pow(1 - k, 2);
-            env.position.set(p0.x * (1 - e), p0.y + (3.0 - p0.y) * e + Math.sin(k * Math.PI) * 0.7, p0.z + (7.0 - p0.z) * k * k);
+            env.position.set(p0.x * (1 - e) + Math.sin(k * 3) * 0.6 * k, p0.y + (5.2 - p0.y) * e + Math.sin(k * Math.PI) * 0.7, p0.z + (14.5 - p0.z) * k * k);
             env.rotation.z = k * 9; env.rotation.y = Math.sin(k * 7) * 0.6;
-            env.scale.setScalar(1 + k * 1.2);
+            env.scale.setScalar(1 + k * 1.6);
+            env.material.opacity = k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1;
             if (Math.random() < 0.8) spawnBurst(env.position, col, 4, 0.5, 0, 0.5, 0.06, 0);
             return true;
           });
@@ -3346,7 +3403,7 @@
     ['skills',     'Bone041_016', 'Bone042_017', 0.22],
     ['experience', 'Bone056_031', 'Bone057_032', 0.22],
     ['contact',    'Bone036_046', 'Bone037_047', 0.17],
-    ['contact',    'Bone071_051', 'Bone072_052', 0.17]
+    ['projects',   'Bone071_051', 'Bone072_052', 0.17]
   ];
   var hintDotTex = (function () {
     var c = document.createElement('canvas'); c.width = c.height = 64;
@@ -3455,6 +3512,9 @@
       }
       modelRef.scale.set(sc * (1 + punch), scaleY * (1 + squatY / sc), sc * (1 + punch));
       modelRef.position.set(0, modelGroundY + squatY + A.py, A.pz);
+      keyLight.position.set(world.lightDir.x * 10, world.lightDir.y * 10, world.lightDir.z * 10 + A.pz);
+      keyLight.target.position.set(0, 0, A.pz);
+      keyLight.target.updateMatrixWorld();
       modelRef.rotation.set(tiltX + A.rx, swayY + A.ry, A.rz);
 
       // idle head glance (suppressed once the lights go out)

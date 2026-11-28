@@ -5,7 +5,8 @@
 }
 
 body {
-  background: #ffffff;
+  background: #05070d;
+  color-scheme: dark;
   overflow: hidden;
   font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
 }
@@ -40,6 +41,26 @@ canvas {
 #tooltip.visible {
   opacity: 1;
 }
+
+/* ── Credits / attribution ── */
+#credits {
+  position: fixed;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 94vw;
+  text-align: center;
+  font-size: 10px;
+  line-height: 1.35;
+  color: #9aa7c7;
+  opacity: 0.85;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+  z-index: 10;
+  pointer-events: none;
+}
+#credits a { color: inherit; text-decoration: underline; pointer-events: auto; }
+#credits a:hover { color: #cdd6ee; }
 
 /* ── Name plate ── */
 #nameplate {
@@ -108,27 +129,27 @@ canvas {
 }
 
 #card-overlay.active #card-backdrop {
-  background: rgba(0, 0, 0, 0.15);
+  background: rgba(2, 4, 10, 0.4);
 }
 
 .cv-card {
   position: relative;
-  background: #fff;
+  background: #111a2e;
   border-radius: 24px;
   width: 420px;
   max-height: 80vh;
   overflow-y: auto;
-  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(0,0,0,0.04);
+  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(150, 170, 220, 0.14);
   padding: 32px;
   transform: translateX(460px);
   opacity: 0;
   transition: transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease;
   scrollbar-width: thin;
-  scrollbar-color: #eee transparent;
+  scrollbar-color: #2a3556 transparent;
 }
 
 .cv-card::-webkit-scrollbar { width: 4px; }
-.cv-card::-webkit-scrollbar-thumb { background: #eee; border-radius: 4px; }
+.cv-card::-webkit-scrollbar-thumb { background: #2a3556; border-radius: 4px; }
 
 .cv-card.open {
   transform: translateX(0);
@@ -156,13 +177,13 @@ canvas {
 .card-header-text h2 {
   font-size: 20px;
   font-weight: 700;
-  color: #111;
+  color: #f2f5fb;
   line-height: 1.2;
 }
 
 .card-header-text p {
   font-size: 12px;
-  color: #aaa;
+  color: #6f7c9d;
   margin-top: 2px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -176,8 +197,8 @@ canvas {
   height: 32px;
   border-radius: 50%;
   border: none;
-  background: #f4f4f4;
-  color: #888;
+  background: #1f2a47;
+  color: #8391b3;
   font-size: 16px;
   cursor: pointer;
   display: flex;
@@ -188,14 +209,14 @@ canvas {
 }
 
 .card-close:hover {
-  background: #eee;
-  color: #333;
+  background: #2a3556;
+  color: #fff;
 }
 
 /* ── About card ── */
 .about-bio {
   font-size: 15px;
-  color: #444;
+  color: #c3cde3;
   line-height: 1.7;
   margin-bottom: 24px;
 }
@@ -211,7 +232,7 @@ canvas {
   align-items: center;
   gap: 10px;
   font-size: 14px;
-  color: #555;
+  color: #b4bfd8;
 }
 
 .about-detail .di { font-size: 16px; }
@@ -226,7 +247,7 @@ canvas {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #bbb;
+  color: #6f7c9d;
   margin-bottom: 12px;
 }
 
@@ -238,16 +259,16 @@ canvas {
   display: flex;
   justify-content: space-between;
   font-size: 14px;
-  color: #333;
+  color: #dfe6f5;
   font-weight: 500;
   margin-bottom: 5px;
 }
 
-.skill-pct { color: #aaa; font-size: 12px; }
+.skill-pct { color: #6f7c9d; font-size: 12px; }
 
 .skill-bar-bg {
   height: 6px;
-  background: #f0f0f0;
+  background: #232e4a;
   border-radius: 6px;
   overflow: hidden;
 }
@@ -263,7 +284,7 @@ canvas {
 .job {
   padding-bottom: 24px;
   margin-bottom: 24px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid #232e4a;
   position: relative;
 }
 
@@ -272,18 +293,18 @@ canvas {
 .job-company {
   font-size: 16px;
   font-weight: 700;
-  color: #111;
+  color: #f2f5fb;
 }
 
 .job-role {
   font-size: 13px;
-  color: #777;
+  color: #93a0c0;
   margin-top: 2px;
 }
 
 .job-period {
   font-size: 11px;
-  color: #bbb;
+  color: #6f7c9d;
   margin: 6px 0 10px;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -291,7 +312,7 @@ canvas {
 
 .job-desc {
   font-size: 13.5px;
-  color: #555;
+  color: #b4bfd8;
   line-height: 1.65;
   margin-bottom: 10px;
 }
@@ -314,7 +335,7 @@ canvas {
 .degree {
   margin-bottom: 24px;
   padding-bottom: 24px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid #232e4a;
 }
 
 .degree:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
@@ -322,18 +343,18 @@ canvas {
 .degree-institution {
   font-size: 16px;
   font-weight: 700;
-  color: #111;
+  color: #f2f5fb;
 }
 
 .degree-name {
   font-size: 13px;
-  color: #777;
+  color: #93a0c0;
   margin-top: 3px;
 }
 
 .degree-period {
   font-size: 11px;
-  color: #bbb;
+  color: #6f7c9d;
   margin: 6px 0 8px;
   font-weight: 600;
 }
@@ -349,7 +370,7 @@ canvas {
 
 .degree-notes {
   font-size: 13px;
-  color: #666;
+  color: #93a0c0;
   line-height: 1.6;
 }
 
@@ -361,10 +382,10 @@ canvas {
 }
 
 .project-item {
-  background: #fafafa;
+  background: #18223a;
   border-radius: 16px;
   padding: 16px;
-  border: 1px solid #f0f0f0;
+  border: 1px solid #232e4a;
   transition: border-color 0.2s, transform 0.2s;
   cursor: pointer;
   text-decoration: none;
@@ -372,7 +393,7 @@ canvas {
 }
 
 .project-item:hover {
-  border-color: #ddd;
+  border-color: #3a4770;
   transform: translateY(-2px);
 }
 
@@ -383,20 +404,20 @@ canvas {
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #999;
+  color: #8391b3;
   margin-bottom: 12px;
 }
 
 .project-name {
   font-size: 13px;
   font-weight: 700;
-  color: #111;
+  color: #f2f5fb;
   margin-bottom: 6px;
 }
 
 .project-desc {
   font-size: 11.5px;
-  color: #777;
+  color: #93a0c0;
   line-height: 1.5;
   margin-bottom: 10px;
 }
@@ -412,8 +433,8 @@ canvas {
   font-weight: 600;
   padding: 2px 7px;
   border-radius: 10px;
-  background: #eee;
-  color: #777;
+  background: #2a3556;
+  color: #93a0c0;
 }
 
 /* ── Contact card ── */
@@ -428,23 +449,23 @@ canvas {
   align-items: center;
   gap: 14px;
   padding: 14px 16px;
-  background: #fafafa;
+  background: #18223a;
   border-radius: 14px;
-  border: 1px solid #f0f0f0;
+  border: 1px solid #232e4a;
   text-decoration: none;
   transition: border-color 0.2s, background 0.2s;
 }
 
 .contact-link:hover {
-  background: #f4f4f4;
-  border-color: #e0e0e0;
+  background: #1f2a47;
+  border-color: #34406a;
 }
 
 .contact-link-icon { font-size: 20px; }
 
 .contact-link-label {
   font-size: 11px;
-  color: #bbb;
+  color: #6f7c9d;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   font-weight: 600;
@@ -452,7 +473,7 @@ canvas {
 
 .contact-link-value {
   font-size: 13.5px;
-  color: #333;
+  color: #dfe6f5;
   font-weight: 500;
   margin-top: 1px;
 }
@@ -496,7 +517,7 @@ canvas {
   margin: 0 0 12px;
   padding-left: 18px;
   font-size: 13px;
-  color: #555;
+  color: #b4bfd8;
   line-height: 1.6;
 }
 .job-bullets li { margin-bottom: 3px; }
@@ -516,15 +537,15 @@ canvas {
 
 .cert {
   padding: 10px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid #232e4a;
 }
 .cert:last-child { border-bottom: none; }
-.cert-name { font-size: 13.5px; font-weight: 600; color: #222; }
+.cert-name { font-size: 13.5px; font-weight: 600; color: #e4e9f5; }
 .cert-meta {
   display: flex;
   justify-content: space-between;
   font-size: 12px;
-  color: #999;
+  color: #8391b3;
   margin-top: 2px;
 }
 
