@@ -129,3 +129,9 @@ Personal CV project; update `data.js` to change content without touching the sce
 - **App icons** (`assets/apps/`): icons of apps the author worked on; trademarks belong to their respective owners and are shown only to describe the author's work.
 - **Three.js** (MIT) is loaded from unpkg.
 
+### Caching & mobile
+
+- **Model quality**: the shipped `giant_robot.glb` is kept at full quality (~42 MB). Do not lossy-compress it for hosting.
+- **Loading screen**: tracks real download progress (percent + MB). The first visit downloads the model; a service worker (`sw.js`) then keeps it on-device so later visits skip the big fetch. HTML/CSS/JS stay network-first so updates still land.
+- **Host headers**: `_headers` sets long `Cache-Control` for the model on Netlify / Cloudflare Pages. GitHub Pages ignores that file; the service worker still covers repeat visits there.
+- **Mobile**: viewport + safe-area aware UI, bottom-sheet dialogs under 720px, touch gestures via OrbitControls (`touch-action: none` on the canvas). Scene shadow map / DPR are lowered on coarse pointers for smoother FPS; the model itself is unchanged.

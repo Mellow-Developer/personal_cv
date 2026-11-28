@@ -1,0 +1,22 @@
+# Long-cache the large model + hashed-ish static media.
+# Hosts that ignore this file (e.g. GitHub Pages) still get caching via sw.js.
+/giant_robot.glb
+  Cache-Control: public, max-age=31536000, immutable
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/icons/*
+  Cache-Control: public, max-age=604800
+/favicon.*
+  Cache-Control: public, max-age=604800
+/
+  Cache-Control: public, max-age=0, must-revalidate
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+/style.css
+  Cache-Control: public, max-age=0, must-revalidate
+/data.js
+  Cache-Control: public, max-age=0, must-revalidate
+/world.js
+  Cache-Control: public, max-age=0, must-revalidate
+/sw.js
+  Cache-Control: public, max-age=0, must-revalidate

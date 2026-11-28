@@ -43,15 +43,15 @@
     var LIGHT_EL = 34 * Math.PI / 180;
     var lightDir = new THREE.Vector3(Math.cos(moonAz) * Math.cos(LIGHT_EL), Math.sin(LIGHT_EL), Math.sin(moonAz) * Math.cos(LIGHT_EL));
 
-    var FOG_C = new THREE.Color(0x2f4057);
-    scene.fog = new THREE.FogExp2(FOG_C.clone(), 0.0082);
+    var FOG_C = new THREE.Color(0x101820);
+    scene.fog = new THREE.FogExp2(FOG_C.clone(), 0.0072);
 
     // ── Sky dome ─────────────────────────────────────────────────────────────
     var skyTex = new THREE.TextureLoader().load(base + 'night-sky.jpg', function () { if (opts.onSkyLoad) opts.onSkyLoad(); });
     skyTex.wrapS = THREE.RepeatWrapping;
     var phiMoon = Math.atan2(moonDir.z, -moonDir.x); if (phiMoon < 0) phiMoon += TAU;
     var skyUni = {
-      map: { value: skyTex }, uOff: { value: 0.5996 - phiMoon / TAU }, uGain: { value: 0.62 },
+      map: { value: skyTex }, uOff: { value: 0.5996 - phiMoon / TAU }, uGain: { value: 0.48 },
       uFog: { value: FOG_C.clone() }, uDark: { value: 0 }
     };
     var sky = new THREE.Mesh(new THREE.SphereGeometry(450, 64, 32), new THREE.ShaderMaterial({
@@ -59,12 +59,82 @@
       vertexShader: 'varying vec2 vUv; varying float vY; void main() { vUv = uv; vY = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: 'uniform sampler2D map; uniform float uOff; uniform float uGain; uniform vec3 uFog; uniform float uDark; varying vec2 vUv; varying float vY;' +
         'void main() { vec3 c = texture2D(map, vec2(vUv.x + uOff, vUv.y)).rgb * uGain;' +
-        ' c = mix(uFog, c, smoothstep(-0.04, 0.09, vY));' +
+        ' float warm = max(0.0, c.r - c.b); c.r -= warm * 0.7; c.g -= warm * 0.3;' +
+        ' c *= vec3(0.85, 0.90, 0.98);' +
+        ' c = mix(uFog, max(c, vec3(0.0)), smoothstep(-0.02, 0.14, vY));' +
+        ' float up = smoothstep(0.02, 0.65, vY);' +
+        ' c = mix(c, uFog * 0.35, up * 0.72);' +
+        ' c *= mix(0.85, 0.42, up);' +
         ' gl_FragColor = vec4(c * (1.0 - uDark), 1.0); }'
     }));
     sky.renderOrder = -2;
     scene.add(sky);
 
+    // ── Shown moon — cool silver disc (not a warm sun bloom). Fog-free sprites. ─
+    function moonDiscTex() {
+      var c = canvas(256, 256), g = c.getContext('2d'), i, j, n;
+      g.clearRect(0, 0, 256, 256);
+      // base lunar grey — cool, not cream/yellow
+      var disc = g.createRadialGradient(108, 108, 6, 128, 128, 78);
+      disc.addColorStop(0.00, '#e8edf4');
+      disc.addColorStop(0.45, '#c5ceda');
+      disc.addColorStop(0.82, '#9aa7b8');
+      disc.addColorStop(1.00, '#7e8b9c');
+      g.beginPath(); g.arc(128, 128, 78, 0, TAU); g.fillStyle = disc; g.fill();
+      // maria / craters
+      g.globalCompositeOperation = 'multiply';
+      [[118,130,28,'rgba(90,100,120,0.35)'],[155,112,16,'rgba(85,95,115,0.4)'],
+        [100,108,12,'rgba(70,80,100,0.38)'],[145,155,10,'rgba(80,90,110,0.35)'],
+        [168,140,7,'rgba(70,78,95,0.4)'],[112,158,8,'rgba(75,85,105,0.32)']].forEach(function (r) {
+        g.fillStyle = r[3]; g.beginPath(); g.arc(r[0], r[1], r[2], 0, TAU); g.fill();
+      });
+      // fine crater speckles
+      for (i = 0; i < 40; i++) {
+        n = (Math.sin(i * 12.9898) * 43758.5453); n = n - Math.floor(n);
+        var n2 = (Math.sin(i * 78.233) * 43758.5453); n2 = n2 - Math.floor(n2);
+        var px = 128 + (n - 0.5) * 130, py = 128 + (n2 - 0.5) * 130;
+        if ((px - 128) * (px - 128) + (py - 128) * (py - 128) > 70 * 70) continue;
+        g.fillStyle = 'rgba(60,70,90,' + (0.15 + n * 0.25) + ')';
+        g.beginPath(); g.arc(px, py, 1 + n2 * 3, 0, TAU); g.fill();
+      }
+      // soft terminator — gibbous, not a full lamp
+      var term = g.createRadialGradient(168, 120, 10, 168, 120, 120);
+      term.addColorStop(0.00, 'rgba(18,24,40,0)');
+      term.addColorStop(0.45, 'rgba(18,24,40,0.15)');
+      term.addColorStop(1.00, 'rgba(12,16,28,0.72)');
+      g.globalCompositeOperation = 'source-over';
+      g.fillStyle = term; g.beginPath(); g.arc(128, 128, 78, 0, TAU); g.fill();
+      // thin cool rim light on the lit limb
+      g.strokeStyle = 'rgba(210,220,235,0.55)'; g.lineWidth = 2.5;
+      g.beginPath(); g.arc(128, 128, 76.5, -1.1, 1.35); g.stroke();
+      return new THREE.CanvasTexture(c);
+    }
+    function moonHaloTex() {
+      var c = canvas(256, 256), g = c.getContext('2d');
+      var grd = g.createRadialGradient(128, 128, 50, 128, 128, 128);
+      // cool, quiet halo — no warm solar bloom
+      grd.addColorStop(0.00, 'rgba(180,195,220,0.28)');
+      grd.addColorStop(0.40, 'rgba(140,160,190,0.10)');
+      grd.addColorStop(1.00, 'rgba(100,130,170,0)');
+      g.fillStyle = grd; g.fillRect(0, 0, 256, 256);
+      return new THREE.CanvasTexture(c);
+    }
+    var moonMat = new THREE.SpriteMaterial({
+      map: moonDiscTex(), color: 0xffffff, transparent: true, depthWrite: false,
+      fog: false, opacity: 1
+    });
+    var moonGlowMat = new THREE.SpriteMaterial({
+      map: moonHaloTex(), color: 0xb8c8e0, transparent: true, depthWrite: false,
+      fog: false, blending: THREE.NormalBlending, opacity: 0.75
+    });
+    var moonSpr = new THREE.Sprite(moonMat);
+    var moonGlow = new THREE.Sprite(moonGlowMat);
+    moonSpr.position.copy(moonDir).multiplyScalar(420);
+    moonGlow.position.copy(moonDir).multiplyScalar(418);
+    moonSpr.scale.set(22, 22, 1);   // readable disc, not a dominating sun
+    moonGlow.scale.set(40, 40, 1);
+    moonSpr.renderOrder = -1; moonGlow.renderOrder = -1;
+    scene.add(moonGlow); scene.add(moonSpr);
     // ── Distant ridge silhouettes, hazier with distance ───────────────────────
     var ridgeMats = [];
     [
@@ -699,7 +769,7 @@
     var mistTex = new THREE.CanvasTexture(mc);
     mistTex.wrapS = mistTex.wrapT = THREE.RepeatWrapping;
     function mistLayer(y, speed, scale, opacity) {
-      var u = { map: { value: mistTex }, uOff: { value: new THREE.Vector2() }, uScale: { value: scale }, uOp: { value: opacity }, uTint: { value: new THREE.Color(0x8fa6c4) }, uDark: { value: 0 } };
+      var u = { map: { value: mistTex }, uOff: { value: new THREE.Vector2() }, uScale: { value: scale }, uOp: { value: opacity }, uTint: { value: new THREE.Color(0x4a5a70) }, uDark: { value: 0 } };
       var m = new THREE.Mesh(new THREE.RingGeometry(23, 150, 96, 1), new THREE.ShaderMaterial({
         uniforms: u, transparent: true, depthWrite: false,
         vertexShader: 'varying vec3 vP; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
@@ -730,6 +800,8 @@
       mists.forEach(function (m) {
         m.u.uOff.value.set(t * 0.002 * m.speed, t * 0.0013 * m.speed); m.u.uDark.value = dark;
       });
+      moonMat.opacity = 1 - dark;
+      moonGlowMat.opacity = 0.75 * (1 - dark);
     }
 
     return { terrain: terrain, moonDir: moonDir, lightDir: lightDir, heightAt: heightAt, update: update, sky: sky };

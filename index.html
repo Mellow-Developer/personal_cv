@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Erfan Ghasemi</title>
   <link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=4" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/Icon-192.png?v=4" />
@@ -15,7 +15,7 @@
 <body>
 
   <div id="canvas-container"></div>
-  <div id="loading"><div class="ld-inner"><div class="ld-title">Erfan Ghasemi</div><div class="ld-sub">Software Engineer</div><div class="ld-bar"><div class="ld-fill" id="ld-fill"></div></div><div class="ld-pct" id="ld-pct">Waking the Giant &middot; 0%</div></div></div>
+  <div id="loading"><div class="ld-inner"><div class="ld-title">Erfan Ghasemi</div><div class="ld-sub">Software Engineer</div><div class="ld-bar"><div class="ld-fill" id="ld-fill"></div></div><div class="ld-pct" id="ld-pct">Waking the Giant &middot; 0%</div><div class="ld-note" id="ld-note">First visit downloads the model (~42 MB) &middot; then it stays on this device</div></div></div>
   <div id="tooltip"></div>
   <div id="hint">Loading character...</div>
 
@@ -199,26 +199,38 @@
   // ── Three.js scene ─────────────────────────────────────────────────────
   try {
 
-  var renderer = new THREE.WebGLRenderer({ antialias: true });
+  var isCoarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  var isNarrow = Math.min(window.innerWidth, window.innerHeight) < 700;
+  var isMobile = isCoarse || isNarrow;
+  var renderer = new THREE.WebGLRenderer({ antialias: !isMobile, powerPreference: 'high-performance' });
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  // Cap DPR so phones stay smooth; model textures themselves are untouched
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputEncoding = THREE.sRGBEncoding;
-  renderer.setClearColor(0x1b2a4e, 1);
+  renderer.setClearColor(0x05080f, 1);
+  renderer.domElement.style.touchAction = 'none'; // let OrbitControls own all gestures
   document.getElementById('canvas-container').appendChild(renderer.domElement);
 
   var scene = new THREE.Scene();
   // ── Loading + intro state ────────────────────────────────────────────────
-  var loadState = { model: 0, sky: 0, started: false };
+  var loadState = { model: 0, sky: 0, started: false, modelBytes: 0, modelTotal: 0 };
   var introActive = true, introStarted = false, introT0 = 0, introUi = 0;
   var INTRO_HOLD = 0.7, INTRO_DUR = 5.4;
   var loadingEl = document.getElementById('loading');
   var loadT0 = Date.now();
+  function fmtMB(n) { return (n / 1048576).toFixed(n >= 10485760 ? 0 : 1); }
   function updateLoadingUI() {
     var pct = Math.round((0.92 * loadState.model + 0.08 * loadState.sky) * 100);
     document.getElementById('ld-fill').style.width = pct + '%';
-    document.getElementById('ld-pct').innerHTML = 'Waking the Giant &middot; ' + pct + '%';
+    var label = 'Waking the Giant &middot; ' + pct + '%';
+    if (loadState.modelTotal > 0) {
+      label += ' &middot; ' + fmtMB(loadState.modelBytes) + ' / ' + fmtMB(loadState.modelTotal) + ' MB';
+    } else if (loadState.modelBytes > 0 && loadState.model < 1) {
+      label += ' &middot; ' + fmtMB(loadState.modelBytes) + ' MB';
+    }
+    document.getElementById('ld-pct').innerHTML = label;
   }
   function maybeStartIntro() {
     if (loadState.started || loadState.model < 1 || loadState.sky < 1) return;
@@ -259,27 +271,30 @@
   controls.update();
 
   // ── Lights ──────────────────────────────────────────────────────────────
-  var ambLight = new THREE.AmbientLight(0x6f86b8, 0.32);
+  var ambLight = new THREE.AmbientLight(0x5a7298, 0.7);
   scene.add(ambLight);
 
-  // Moonlight: key light comes from the moon's direction in the sky
-  var keyLight = new THREE.DirectionalLight(0xb4cbff, 0.95);
+  // Moonlight: key from the moon (back/side). Stronger camera-side fill so the Giant's front reads.
+  var keyLight = new THREE.DirectionalLight(0xb8cef0, 1.05);
   keyLight.position.copy(world.lightDir).multiplyScalar(10);
   keyLight.castShadow = true;
-  keyLight.shadow.mapSize.set(2048, 2048);
+  keyLight.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048);
   keyLight.shadow.camera.left   = -4;
   keyLight.shadow.camera.right  =  4;
   keyLight.shadow.camera.top    =  6;
   keyLight.shadow.camera.bottom = -1;
   scene.add(keyLight);
 
-  var fillLight = new THREE.DirectionalLight(0x8fa8d8, 0.5);
-  fillLight.position.set(4, 3, 6);
+  var fillLight = new THREE.DirectionalLight(0x8eaad4, 1.15);
+  fillLight.position.set(2.5, 4.5, 9);
   scene.add(fillLight);
 
-  var rimLight = new THREE.DirectionalLight(0xdbe6ff, 0.4);
+  var rimLight = new THREE.DirectionalLight(0xa8bce0, 0.55);
   rimLight.position.set(0, 5, -4);
   scene.add(rimLight);
+
+  var bounceLight = new THREE.HemisphereLight(0xb0c6e8, 0x222c40, 0.65);
+  scene.add(bounceLight);
 
   // Active-section point light — assign to the shared var declared above
   sectionLight = new THREE.PointLight(0x3DDC84, 0, 6);
@@ -420,12 +435,22 @@
       modelAutoScale = autoScale;
       modelGroundY   = model.position.y;
 
-      // Collect meshes
+      // Collect meshes — lift crushed dark metal so cool moonlight can catch detail
       model.traverse(function(child) {
         if (child.isMesh || child.isSkinnedMesh) {
           child.castShadow    = true;
           child.receiveShadow = true;
           robotMeshes.push(child);
+          var mats = child.material;
+          if (!mats) return;
+          (Array.isArray(mats) ? mats : [mats]).forEach(function (m) {
+            if (!m || !m.color) return;
+            // Keep steel look, but raise floor so the Giant is not a black silhouette
+            m.color.offsetHSL(0, -0.05, 0.08);
+            if (m.metalness != null) m.metalness = Math.min(0.75, m.metalness);
+            if (m.roughness != null) m.roughness = Math.max(0.35, Math.min(0.7, m.roughness));
+            if (m.emissive) m.emissive.setRGB(0.03, 0.04, 0.06);
+          });
         }
       });
 
@@ -453,8 +478,27 @@
 
       document.getElementById('hint').textContent = 'Click the Giant, or the broken train track';
       loadState.model = 1; updateLoadingUI(); maybeStartIntro();
+      // Seed the Cache Storage copy even if the SW was not yet controlling this first load
+      if (window.caches) {
+        caches.open('cv-v1').then(function (c) {
+          return c.match(MODEL_URL).then(function (hit) {
+            if (!hit) return c.add(MODEL_URL);
+          });
+        }).catch(function () {});
+      }
     },
-    function(xhr) { if (xhr && xhr.lengthComputable) { loadState.model = Math.min(0.99, xhr.loaded / xhr.total); updateLoadingUI(); } },
+    function(xhr) {
+      if (!xhr) return;
+      loadState.modelBytes = xhr.loaded || 0;
+      if (xhr.lengthComputable && xhr.total) {
+        loadState.modelTotal = xhr.total;
+        loadState.model = Math.min(0.99, xhr.loaded / xhr.total);
+      } else if (xhr.loaded) {
+        // No Content-Length from the host — keep the bar moving on a soft estimate of ~42 MB
+        loadState.model = Math.min(0.95, xhr.loaded / (42 * 1048576));
+      }
+      updateLoadingUI();
+    },
     function(err) {
       loadingEl.style.display = 'none';
       var eb = document.getElementById('error-box');
@@ -3377,10 +3421,11 @@
   function applyEnv(now, t) {
     var d = A.dark;
     world.update(t, d);
-    ambLight.intensity  = 0.32 - 0.22 * d;
-    keyLight.intensity  = 0.95 - 0.85 * d;
-    fillLight.intensity = 0.5  - 0.45 * d;
-    rimLight.intensity  = 0.4  + 0.2  * d;
+    ambLight.intensity  = 0.7  - 0.50 * d;
+    keyLight.intensity  = 1.05 - 0.95 * d;
+    fillLight.intensity = 1.15 - 0.95 * d;
+    rimLight.intensity  = 0.55 + 0.15 * d;
+    bounceLight.intensity = 0.65 * (1 - d);
     pMat.color.lerpColors(pGreen, pRed, d);
     var ui = (1 - Math.max(d, A.hideUi)) * introUi;
     nameplate.style.opacity = ui;
@@ -3484,6 +3529,13 @@
   // Pre-allocated objects for bone-spread animation (avoid per-frame GC)
   var _handQ = new THREE.Quaternion();
   var _handE = new THREE.Euler();
+
+  // Cache the model after the first download so return visits skip the ~42 MB fetch.
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    });
+  }
 
   function animate() {
     requestAnimationFrame(animate);
