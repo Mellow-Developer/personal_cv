@@ -309,7 +309,7 @@
   var leftArmX     = -0.15;  // X threshold for left-arm detection (negative side), updated after load
   var rightArmX    =  0.15;  // X threshold for right-arm detection (positive side), updated after load
 
-  var hitZones     = []; // broken-track / train click targets
+  var hitZones     = []; // broken-track click target only
   var zonePositions = {
     about:      new THREE.Vector3(0,    1.6,  0),
     education:  new THREE.Vector3(0,    0.9,  0),
@@ -827,18 +827,7 @@
   trainCars.forEach(function(c, idx) {
     c.obj.scale.setScalar(TRAIN_SCALE);
     c.obj.name = idx === 0 ? 'steamEngine' : ('coach' + idx);
-    c.obj.userData.section = 'works';
-    c.obj.userData.isTrack = true;
     scene.add(c.obj);
-    var hit = new THREE.Mesh(
-      new THREE.BoxGeometry(0.4, 0.55, Math.max(0.35, c.len)),
-      new THREE.MeshBasicMaterial({ visible: false })
-    );
-    hit.position.y = 0.25;
-    hit.userData.section = 'works';
-    hit.userData.isTrack = true;
-    c.obj.add(hit);
-    hitZones.push(hit);
   });
   for (var si = 0; si < 5; si++) {
     var sm = new THREE.Mesh(new THREE.SphereGeometry(0.04 + si * 0.01, 8, 8), matSmoke.clone());
