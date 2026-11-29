@@ -12,7 +12,7 @@ const APP_ICONS = {
 const CV_DATA = {
   meta: {
     name: "Erfan Ghasemi",
-    title: "Flutter / Mobile Team Lead",
+    title: "Senior Mobile Software Engineer",
     tagline: "Shipping reliable production mobile apps",
     avatar: null,
   },
@@ -22,8 +22,8 @@ const CV_DATA = {
     color: "#3DDC84",
     icon: "👤",
     content: {
-      bio: "Flutter and native Android (Java/Kotlin) engineer focused on shipping reliable production mobile apps. Currently Team Lead for AbanTether's Flutter products, owning delivery across Android and iOS with Clean Architecture, Melos-managed monorepos, CI/CD, and unit, widget, and integration testing. Founder of Mellowares and creator of Dominic, an online multiplayer domino game built on the same production Flutter practices. Comfortable bridging cross-platform Flutter with native Android when platform depth is required. Committed to maintainable architecture, automated quality gates, and high-quality mobile UX.",
-      lensBio: "Flutter and native Android engineer shipping reliable production mobile apps. Team Lead at AbanTether, founder of Mellowares and creator of Dominic.",
+      bio: "Flutter and native Android (Kotlin/Java) Team Lead shipping production mobile apps with Clean Architecture, Melos monorepos, CI/CD, and automated testing. Own delivery of AbanTether's Flutter apps across Android and iOS. Founded Mellowares and built Dominic, an online multiplayer domino game, applying the same practices from architecture to store release. Equally at home bridging Flutter with native Android.",
+      lensBio: "Flutter and native Android (Kotlin/Java) Team Lead shipping production mobile apps. Team Lead at AbanTether, founder of Mellowares and creator of Dominic.",
       details: [
         { icon: "📍", text: "Tehran, Iran" },
         { icon: "💼", text: "Freelance developer since 2017" },
@@ -41,7 +41,7 @@ const CV_DATA = {
       categories: [
         {
           name: "Mobile",
-          items: ["Flutter", "Dart", "BLoC", "GetX", "Clean Architecture", "Melos", "Android (Kotlin, Java)", "Android SDK"],
+          items: ["Flutter", "Dart", "Android (Kotlin, Java)", "Android SDK", "BLoC", "GetX", "Melos", "Kotlin Coroutines"],
         },
         {
           name: "Testing & delivery",
@@ -53,7 +53,7 @@ const CV_DATA = {
         },
         {
           name: "Architecture",
-          items: ["MVVM", "Clean Architecture", "Design patterns", "Dependency injection"],
+          items: ["Clean Architecture", "MVVM", "Dependency injection (Dagger)", "Design patterns"],
         },
         {
           name: "Backend & web",
