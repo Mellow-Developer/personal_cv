@@ -675,12 +675,26 @@
       return g;
     }
 
-    var beam = null, glowSprites = [];
-    function glowTexture() {
+    var beam = null, glowSprites = [], lanternApi = null, lanternSpin = true;
+    function glowTexture(hex) {
       var c = canvas(128, 128), g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-      gr.addColorStop(0, 'rgba(255,240,200,1)'); gr.addColorStop(0.25, 'rgba(255,200,120,0.55)'); gr.addColorStop(1, 'rgba(255,170,80,0)');
+      var col = new THREE.Color(hex == null ? 0xffe3a0 : hex);
+      var r = Math.round(col.r * 255), gg = Math.round(col.g * 255), b = Math.round(col.b * 255);
+      gr.addColorStop(0, 'rgba(' + r + ',' + gg + ',' + b + ',1)');
+      gr.addColorStop(0.25, 'rgba(' + r + ',' + gg + ',' + b + ',0.55)');
+      gr.addColorStop(1, 'rgba(' + r + ',' + gg + ',' + b + ',0)');
       g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
       return new THREE.CanvasTexture(c);
+    }
+    function makeBeamMap(hex) {
+      var col = new THREE.Color(hex), r = Math.round(col.r * 255), gg = Math.round(col.g * 255), b = Math.round(col.b * 255);
+      var bc = canvas(256, 32), bgx = bc.getContext('2d'), bgr = bgx.createLinearGradient(0, 0, 256, 0);
+      bgr.addColorStop(0, 'rgba(' + r + ',' + gg + ',' + b + ',0.55)'); bgr.addColorStop(1, 'rgba(' + r + ',' + gg + ',' + b + ',0)');
+      bgx.fillStyle = bgr; bgx.fillRect(0, 0, 256, 32);
+      var edge = bgx.createLinearGradient(0, 0, 0, 32);
+      edge.addColorStop(0, 'rgba(0,0,0,1)'); edge.addColorStop(0.5, 'rgba(0,0,0,0)'); edge.addColorStop(1, 'rgba(0,0,0,1)');
+      bgx.globalCompositeOperation = 'destination-out'; bgx.fillStyle = edge; bgx.fillRect(0, 0, 256, 32);
+      return new THREE.CanvasTexture(bc);
     }
     function makeLighthouse() {
       var g = new THREE.Group();
@@ -695,19 +709,49 @@
       var gal = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.46, 0.1, 24), darkMat); gal.position.y = 5.45; g.add(gal);
       var lant = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.6, 16), new THREE.MeshBasicMaterial({ color: 0xffe3a0 }));
       lant.position.y = 5.78; g.add(lant); darkables.push(lant.material);
+      lant.userData.isLantern = true;
+      // Invisible larger click target around the lantern room
+      var hit = new THREE.Mesh(new THREE.SphereGeometry(0.85, 12, 12), new THREE.MeshBasicMaterial({ visible: false }));
+      hit.position.y = 5.78; g.add(hit); hit.userData.isLantern = true;
       var cap = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.5, 16), new THREE.MeshStandardMaterial({ color: 0x8a2a24, roughness: 0.7 }));
       cap.position.y = 6.33; g.add(cap);
-      var spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+      var spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(0xffe3a0), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
       spr.position.y = 5.78; spr.scale.set(3.6, 3.6, 1); g.add(spr); glowSprites.push(spr);
-      var bc = canvas(256, 32), bgx = bc.getContext('2d'), bgr = bgx.createLinearGradient(0, 0, 256, 0);
-      bgr.addColorStop(0, 'rgba(255,235,180,0.5)'); bgr.addColorStop(1, 'rgba(255,235,180,0)');
-      bgx.fillStyle = bgr; bgx.fillRect(0, 0, 256, 32);
-      var edge = bgx.createLinearGradient(0, 0, 0, 32);
-      edge.addColorStop(0, 'rgba(0,0,0,1)'); edge.addColorStop(0.5, 'rgba(0,0,0,0)'); edge.addColorStop(1, 'rgba(0,0,0,1)');
-      bgx.globalCompositeOperation = 'destination-out'; bgx.fillStyle = edge; bgx.fillRect(0, 0, 256, 32);
       var bgeo = new THREE.PlaneGeometry(40, 2.4); bgeo.translate(20, 0, 0); bgeo.rotateX(-Math.PI / 2);
-      beam = new THREE.Mesh(bgeo, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(bc), transparent: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+      beam = new THREE.Mesh(bgeo, new THREE.MeshBasicMaterial({ map: makeBeamMap(0xffe3a0), transparent: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
       beam.position.y = 5.78; g.add(beam);
+      var _lp = new THREE.Vector3();
+      lanternApi = {
+        root: g, lant: lant, glow: spr, beam: beam, hitMeshes: [hit, lant, gal, cap],
+        getWorldPos: function (out) { out = out || _lp; lant.getWorldPosition(out); return out; },
+        setColor: function (hex) {
+          lant.material.color.setHex(hex);
+          if (!lant.userData.base) lant.userData.base = lant.material.color.clone();
+          else lant.userData.base.setHex(hex);
+          spr.material.map = glowTexture(hex); spr.material.map.needsUpdate = true; spr.material.needsUpdate = true;
+          beam.material.map = makeBeamMap(hex); beam.material.map.needsUpdate = true; beam.material.needsUpdate = true;
+        },
+        setOn: function (on) {
+          lant.visible = true;
+          lant.material.opacity = 1;
+          spr.visible = !!on; beam.visible = !!on;
+          if (!on) { spr.material.opacity = 0; beam.material.opacity = 0; }
+          else { spr.material.opacity = 1; beam.material.opacity = 1; }
+        },
+        aimAt: function (worldTarget) {
+          lanternSpin = false;
+          var p = this.getWorldPos(_lp);
+          var dx = worldTarget.x - p.x, dz = worldTarget.z - p.z;
+          // beam lives in lighthouse local space; account for root yaw
+          var worldYaw = Math.atan2(dx, dz);
+          var rootYaw = g.getWorldQuaternion(new THREE.Quaternion());
+          // Extract parent yaw roughly from world matrix
+          g.updateMatrixWorld(true);
+          var e = new THREE.Euler().setFromQuaternion(g.getWorldQuaternion(new THREE.Quaternion()), 'YXZ');
+          beam.rotation.y = worldYaw - e.y;
+        },
+        freeSpin: function () { lanternSpin = true; }
+      };
       return g;
     }
 
@@ -795,8 +839,11 @@
       terrain.material.color.setRGB(k, k, k);
       var wl = 1 - 0.97 * dark;
       darkables.forEach(function (m) { if (!m.userData.base) m.userData.base = m.color.clone(); m.color.copy(m.userData.base).multiplyScalar(wl); });
-      glowSprites.forEach(function (s) { s.material.opacity = 1 - dark; });
-      if (beam) { beam.rotation.y = t * 0.7; beam.material.opacity = 1 - dark; }
+      glowSprites.forEach(function (s) { if (s.visible) s.material.opacity = 1 - dark; });
+      if (beam && beam.visible) {
+        if (lanternSpin) beam.rotation.y = t * 0.7;
+        beam.material.opacity = 1 - dark;
+      }
       mists.forEach(function (m) {
         m.u.uOff.value.set(t * 0.002 * m.speed, t * 0.0013 * m.speed); m.u.uDark.value = dark;
       });
@@ -804,6 +851,6 @@
       moonGlowMat.opacity = 0.75 * (1 - dark);
     }
 
-    return { terrain: terrain, moonDir: moonDir, lightDir: lightDir, heightAt: heightAt, update: update, sky: sky };
+    return { terrain: terrain, moonDir: moonDir, lightDir: lightDir, heightAt: heightAt, update: update, sky: sky, lantern: lanternApi };
   };
 })(window);

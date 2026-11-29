@@ -24,7 +24,7 @@
     <p>Software Engineer</p>
   </div>
 
-  <div id="credits">Fan tribute &middot; 3D model &ldquo;Iron Giant&rdquo; by <a href="https://sketchfab.com/3d-models/iron-giant-d8d4fd79b40b4fc88f6d36ac58f22a29" target="_blank" rel="noopener noreferrer">sanyaork</a> (<a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC 4.0</a>) &middot; The Iron Giant &copy; Warner Bros. &mdash; not affiliated or endorsed &middot; non-commercial portfolio</div>
+  <div id="credits">Fan tribute &middot; 3D model by <a href="https://sketchfab.com/3d-models/iron-giant-d8d4fd79b40b4fc88f6d36ac58f22a29" target="_blank" rel="noopener noreferrer">sanyaork</a> on Sketchfab &mdash; free to share with credit, <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener noreferrer">not for commercial use</a> &middot; The Iron Giant &copy; Warner Bros. &mdash; unofficial, not affiliated</div>
 
   <!-- Card overlay -->
   <div id="card-overlay">
@@ -386,7 +386,7 @@
 
   // ── GLTF model ───────────────────────────────────────────────────────────
   var mixer = null;
-  var MODEL_TARGET_HEIGHT = 4.0;     // world-units tall the model should appear
+  var MODEL_TARGET_HEIGHT = 5;    // world-units tall the model should appear
   var MODEL_URL = 'giant_robot.glb';
 
   var loader = new THREE.GLTFLoader();
@@ -476,7 +476,7 @@
       buildEyes();
       buildLens();
 
-      document.getElementById('hint').textContent = 'Click the Giant, or the broken train track';
+      document.getElementById('hint').textContent = 'Click the Giant / track / lighthouse';
       loadState.model = 1; updateLoadingUI(); maybeStartIntro();
       // Seed the Cache Storage copy even if the SW was not yet controlling this first load
       if (window.caches) {
@@ -520,7 +520,7 @@
 
   // ── Train + track (original procedural geometry — CC0-equivalent, made for this CV) ──
   // Tight ellipse around the Giant’s feet. Break toward +Z (camera).
-  var TRACK_RX = 3.25, TRACK_RZ = 2.9, TRACK_Y = 0.07;
+  var TRACK_RX = 4.35, TRACK_RZ = 3.85, TRACK_Y = 0.07;
   var TRACK_SEGS = 56;
   var RAIL_GAUGE = 0.26;
   var BREAK_START = 13, BREAK_COUNT = 2; // short gap near +Z — two misaligned ties only
@@ -555,7 +555,7 @@
   var matUnder   = new THREE.MeshStandardMaterial({ color: 0x0a0b0c, metalness: 0.7, roughness: 0.45 });
   var matWheel = new THREE.MeshStandardMaterial({ color: 0x0e0f11, metalness: 0.6, roughness: 0.45 });
   var matSmoke = new THREE.MeshStandardMaterial({ color: 0xc8ccd0, metalness: 0, roughness: 1, transparent: true, opacity: 0.5 });
-  var matBeacon = new THREE.MeshBasicMaterial({ color: 0xb8a4de, transparent: true, opacity: 0.8, depthWrite: false });
+  var matBeacon = new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.95, depthWrite: false });
   var matWeld = new THREE.MeshBasicMaterial({ color: 0xffaa44, transparent: true, opacity: 0.0 });
 
   function trackPoint(u) {
@@ -737,18 +737,18 @@
   zonePositions.works.y = 0.5;
 
   // Compact beacon at the break
-  var BEACON_K = 0.8;
+  var BEACON_K = 0.42;
   var breakMarker = new THREE.Group();
   var breakRing = new THREE.Mesh(
     new THREE.RingGeometry(0.44, 0.49, 40),
-    new THREE.MeshBasicMaterial({ color: 0xb8a4de, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false })
+    new THREE.MeshBasicMaterial({ color: 0xa898c4, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false })
   );
   breakRing.rotation.x = -Math.PI / 2;
   breakRing.position.y = 0.1;
   breakMarker.add(breakRing);
   var breakRipple = new THREE.Mesh(
     new THREE.RingGeometry(0.44, 0.48, 48),
-    new THREE.MeshBasicMaterial({ color: 0xb8a4de, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })
+    new THREE.MeshBasicMaterial({ color: 0xb8a8d4, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })
   );
   breakRipple.rotation.x = -Math.PI / 2;
   breakRipple.position.y = 0.1;
@@ -1121,10 +1121,10 @@
       placeTrain(trainSys.u);
       breakRing.rotation.z = now * 0.9;
       var pulse = 0.4 + Math.sin(now * 3.2) * 0.35;
-      breakRing.material.opacity = (pulse) * BEACON_K;
-      var rpP = (now % 2.6) / 2.6;
-      breakRipple.scale.setScalar(1 + rpP * 1.6);
-      breakRipple.material.opacity = (1 - rpP) * (1 - rpP) * 0.55 * BEACON_K;
+      breakRing.material.opacity = (0.35 + pulse * 0.3) * BEACON_K;
+      var rpP = (now % 2.4) / 2.4;
+      breakRipple.scale.setScalar(1 + rpP * 1.5);
+      breakRipple.material.opacity = (1 - rpP) * (1 - rpP) * 0.4 * BEACON_K;
       repairLight.intensity = 0.1 + Math.sin(now * 3) * 0.04;
       return;
     }
@@ -1321,7 +1321,7 @@
   }
   pGeo.setAttribute('position', new THREE.BufferAttribute(pArr, 3));
   var pMat = new THREE.PointsMaterial({
-    color: 0x3DDC84, size: 0.045, transparent: true, opacity: 0.45, sizeAttenuation: true,
+    color: 0x7a8fa6, size: 0.03, transparent: true, opacity: 0.18, sizeAttenuation: true,
   });
   scene.add(new THREE.Points(pGeo, pMat));
 
@@ -1447,6 +1447,11 @@
     // Don't intercept clicks on the card overlay
     var li = lensAt(e);
     if (li >= 0) { nextLensPage(li); return; }   // click an eye → next page for that eye
+    if (typeof lanternSys !== 'undefined' && lanternSys.follow) {
+      if (!lanternHit(e)) { lanternSys.follow = false; if (world.lantern) world.lantern.freeSpin(); syncLanternVisual(); }
+      return;
+    }
+    if (typeof lanternHit === 'function' && lanternHit(e)) return;
     if (closeScene()) return;
     if (overlay.classList.contains('active')) return;
     if (act) return;   // an animation is still playing
@@ -1709,8 +1714,10 @@
     function f(v) { return two && /^\d{4}$/.test(v) ? v.slice(2) : v; }
     return y[0] === end ? f(y[0]) : f(y[0]) + '-' + f(end);
   }
-  function drawBoardFace(cv, section, reveal) {
+  function drawBoardFace(cv, section, reveal, scrollY) {
     var g = cv.getContext('2d'), d = CV_DATA[section], W = cv.width, H = cv.height, col = d.color, c = d.content;
+    scrollY = Math.max(0, scrollY || 0);
+    var contentTop = 140, contentBot = H - 40, viewH = contentBot - contentTop;
     var grad = g.createLinearGradient(0, 0, 0, H); grad.addColorStop(0, '#1a2136'); grad.addColorStop(1, '#10141f');
     g.clearRect(0, 0, W, H); g.fillStyle = grad; g.fillRect(0, 0, W, H);
     g.strokeStyle = col; g.lineWidth = 10; g.strokeRect(5, 5, W - 10, H - 10);
@@ -1722,8 +1729,13 @@
     g.textAlign = 'left';
     function al(i, total) { return clamp01(reveal * (total + 1) - i); }
 
+    var contentH = 0;
+    g.save();
+    g.beginPath(); g.rect(24, contentTop, W - 48, viewH); g.clip();
+    g.translate(0, contentTop - scrollY);
+
     if (section === 'skills') {
-      var LBL_W = 250, PX0 = 60 + LBL_W + 20, PXW = W - 60 - PX0, PH = 34, PG = 10, RG = 20;
+      var LBL_W = 250, PX0 = 60 + LBL_W + 20, PXW = W - 60 - PX0, PH = 34, PG = 10, RG = 22;
       g.font = '20px sans-serif';
       var rows = c.categories.map(function(cat) {
         var lines = [[]], x = 0;
@@ -1735,8 +1747,9 @@
         return { name: cat.name, lines: lines, h: lines.length * (PH + PG) - PG };
       });
       var tot = c.categories.reduce(function(n, k) { return n + k.items.length; }, 0), idx = 0;
-      var used = rows.reduce(function(n, r) { return n + r.h; }, 0) + RG * (rows.length - 1);
-      var y = 150 + Math.max(0, (H - 30 - 150 - used) / 2);
+      contentH = rows.reduce(function(n, r) { return n + r.h; }, 0) + RG * Math.max(0, rows.length - 1);
+      // Center vertically only when everything fits
+      var y = contentH < viewH ? Math.max(0, (viewH - contentH) / 2) : 8;
       rows.forEach(function(r) {
         g.globalAlpha = 1; g.textAlign = 'left'; g.fillStyle = col; g.font = 'bold 22px sans-serif';
         g.fillText(r.name.toUpperCase(), 60, y + PH / 2);
@@ -1751,32 +1764,69 @@
         y += r.h + RG;
       });
     } else if (section === 'experience') {
-      var COLW = 490, ROWH = 92, perCol = Math.ceil(c.jobs.length / 2);
+      var COLW = 490, COLGAP = 40, colXs = [60, 60 + COLW + COLGAP];
       function fitText(txt, maxW, px, weight) {
         var f = px; g.font = weight + ' ' + f + 'px sans-serif';
         while (g.measureText(txt).width > maxW && f > 12) { f--; g.font = weight + ' ' + f + 'px sans-serif'; }
         return txt;
       }
+      // Measure each job, pack into the shorter column so wrapped tags never clip
+      var packed = [], colY = [8, 8];
       c.jobs.forEach(function(j, i) {
-        var colIdx = Math.floor(i / perCol), x0 = 60 + colIdx * (COLW + 40), y0 = 158 + (i % perCol) * ROWH, a = al(i, c.jobs.length);
+        var tg = j.tags && j.tags.length ? j.tags.join(' \u00B7 ') : (j.description || '');
+        g.font = '16px sans-serif';
+        var lines = wrapText(g, tg, COLW);
+        if (lines.length > 3) { g.font = '14px sans-serif'; lines = wrapText(g, tg, COLW); }
+        var h = 58 + lines.length * 17 + 18;
+        var colIdx = colY[0] <= colY[1] ? 0 : 1;
+        packed.push({ j: j, i: i, lines: lines, h: h, col: colIdx, y: colY[colIdx] });
+        colY[colIdx] += h;
+      });
+      contentH = Math.max(colY[0], colY[1]);
+      packed.forEach(function(p) {
+        var j = p.j, x0 = colXs[p.col], y0 = p.y, a = al(p.i, c.jobs.length);
         g.globalAlpha = a; g.textAlign = 'left';
-        g.fillStyle = '#ffffff'; fitText(j.company, COLW, 27, 'bold'); g.fillText(j.company, x0, y0 + 12);
+        g.fillStyle = '#ffffff'; fitText(j.company, COLW - 120, 26, 'bold'); g.fillText(j.company, x0, y0 + 12);
         (j.links || []).filter(function(l) { return l.icon; }).slice(0, 5).reverse().forEach(function(l, li) {
-          drawAppIcon(g, l.icon, x0 + COLW - 30 - li * 36, y0 - 4, 30);
+          drawAppIcon(g, l.icon, x0 + COLW - 30 - li * 36, y0 - 4, 28);
         });
         var per = periodShort(j.period);
-        g.font = '18px sans-serif'; var pw2 = g.measureText(per).width;
-        g.textAlign = 'right'; g.fillStyle = '#8f9ab3'; g.fillText(per, x0 + COLW, y0 + 44);
-        g.textAlign = 'left'; g.fillStyle = col; fitText(j.role, COLW - pw2 - 16, 21, 'bold'); g.fillText(j.role, x0, y0 + 44);
-        var tg = j.tags && j.tags.length ? j.tags.join(' \u00B7 ') : j.description;
-        g.fillStyle = '#c5cce0'; g.font = '17px sans-serif';
-        while (g.measureText(tg).width > COLW && tg.length > 4) tg = tg.slice(0, -2);
-        if (tg !== (j.tags && j.tags.length ? j.tags.join(' \u00B7 ') : j.description)) tg = tg.replace(/[\s\u00B7,.]+$/, '') + '\u2026';
-        g.fillText(tg, x0, y0 + 70);
-        if ((i % perCol) < perCol - 1 && i < c.jobs.length - 1) { g.fillStyle = hexToRgba(col, 0.18); g.fillRect(x0, y0 + 82, COLW, 1); }
+        g.font = '17px sans-serif'; var pw2 = g.measureText(per).width;
+        g.textAlign = 'right'; g.fillStyle = '#8f9ab3'; g.fillText(per, x0 + COLW, y0 + 38);
+        g.textAlign = 'left'; g.fillStyle = col; fitText(j.role, COLW - pw2 - 16, 20, 'bold'); g.fillText(j.role, x0, y0 + 38);
+        g.fillStyle = '#c5cce0'; g.font = p.lines.length > 3 ? '14px sans-serif' : '16px sans-serif';
+        p.lines.forEach(function(ln, li) { g.fillText(ln, x0, y0 + 58 + li * 17); });
+        g.fillStyle = hexToRgba(col, 0.18); g.fillRect(x0, y0 + p.h - 10, COLW, 1);
       });
     }
+    g.restore();
     g.globalAlpha = 1;
+
+    var maxScroll = Math.max(0, contentH - viewH);
+    scrollY = Math.max(0, Math.min(maxScroll, scrollY));
+
+    // Edge fades + scroll cue when content overflows
+    if (maxScroll > 0.5) {
+      if (scrollY > 1) {
+        var fg = g.createLinearGradient(0, contentTop, 0, contentTop + 28);
+        fg.addColorStop(0, 'rgba(16,20,31,0.92)'); fg.addColorStop(1, 'rgba(16,20,31,0)');
+        g.fillStyle = fg; g.fillRect(24, contentTop, W - 48, 28);
+      }
+      if (scrollY < maxScroll - 1) {
+        var bg = g.createLinearGradient(0, contentBot - 36, 0, contentBot);
+        bg.addColorStop(0, 'rgba(16,20,31,0)'); bg.addColorStop(1, 'rgba(16,20,31,0.95)');
+        g.fillStyle = bg; g.fillRect(24, contentBot - 36, W - 48, 36);
+        g.fillStyle = hexToRgba(col, 0.85); g.font = '18px sans-serif'; g.textAlign = 'center';
+        g.fillText('scroll \u00B7 wheel', W / 2, contentBot - 14);
+      }
+      // Slim scrollbar
+      var trackX = W - 28, trackY = contentTop + 8, trackH = viewH - 16;
+      var thumbH = Math.max(28, trackH * (viewH / Math.max(viewH, contentH)));
+      var thumbY = trackY + (trackH - thumbH) * (maxScroll > 0 ? scrollY / maxScroll : 0);
+      g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(trackX, trackY, 6, trackH);
+      g.fillStyle = hexToRgba(col, 0.55); g.fillRect(trackX, thumbY, 6, thumbH);
+    }
+    return maxScroll;
   }
   function makeCyl(a, b, r, mat) {
     var d = b.clone().sub(a), len = d.length();
@@ -1788,7 +1838,6 @@
   function makeBoard(section) {
     var cv = document.createElement('canvas'); cv.width = 1100; cv.height = 720;
     var tex = new THREE.CanvasTexture(cv); tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-    drawBoardFace(cv, section, 0); tex.needsUpdate = true;
     var rig = new THREE.Group(), swing = new THREE.Group(); rig.add(swing);
     var ropeMat = new THREE.MeshStandardMaterial({ color: 0xc9a46a, roughness: 0.9, transparent: true, opacity: 1 });
     var ringMat = new THREE.MeshStandardMaterial({ color: 0xd9b44a, roughness: 0.3, metalness: 0.9 });
@@ -1811,16 +1860,37 @@
       e.position.set(x, by, 0.02); swing.add(e);
     });
     swing.add(frame); swing.add(face); swing.add(back);
-    rig.userData = { tex: tex, cv: cv, section: section, swing: swing, rope: up, drawn: 0 };
+    rig.userData = { tex: tex, cv: cv, section: section, swing: swing, rope: up, drawn: 0, scrollY: 0, maxScroll: 0 };
+    rig.userData.maxScroll = drawBoardFace(cv, section, 0, 0);
+    tex.needsUpdate = true;
     rig.traverse(function(o) { if (o.isMesh) o.castShadow = true; });
     return rig;
   }
 
+  function redrawBoard(ud, reveal) {
+    if (!ud || !ud.cv) return;
+    ud.maxScroll = drawBoardFace(ud.cv, ud.section, reveal == null ? 1 : reveal, ud.scrollY || 0);
+    if (ud.scrollY > ud.maxScroll) ud.scrollY = ud.maxScroll;
+    ud.tex.needsUpdate = true;
+  }
+  window.addEventListener('wheel', function (e) {
+    if (!act || act.kind !== 'hand' || !act.board || act.out) return;
+    var ud = act.board.userData;
+    if (!ud || ud.drawn < 0.95 || ud.maxScroll < 1) return;
+    e.preventDefault();
+    ud.scrollY = Math.max(0, Math.min(ud.maxScroll, (ud.scrollY || 0) + e.deltaY * 0.55));
+    redrawBoard(ud, 1);
+  }, { passive: false });
+
   // Red eyes: glow discs bolted onto the head bone (the GLB eyes are painted yellow).
   // EYE = where the two eye windows sit relative to the head bone's rest position (world units).
-  // The model's head rests turned HEAD_REST_YAW rad toward the viewer's right, so the eyes are laid out along
-  // that facing direction (F = distance in front of the head bone, sx = half the eye spacing).
-  var HEAD_REST_YAW = 0.35;
+  // The head bone's rest yaw faces slightly toward the viewer's right; we place the eyes along that
+  // facing, then force the pair to be crest-symmetric (local X = 0) so the close-up that locks on
+  // the eye midpoint also centers the vertical head crest.
+  var HEAD_REST_YAW = 0.257; // matches Bone030 rest yaw
+  // Mesh crest ridge sits slightly +X of the head bone; bias the eye mid toward it so the
+  // eye-locked close-up also centers the visible vertical line.
+  var EYE_CREST_BIAS = 0.025;
   var EYE = { sx: 0.0705, dy: -0.007, F: 0.2 };
   var eyeMeshes = [], eyeLight = null, eyeMidLocal = new THREE.Vector3(), eyeRestInv = null, eyeHeadRest = new THREE.Vector3(), eyeWs = 1;
   function placeEyes() {
@@ -1833,6 +1903,10 @@
         eyeHeadRest.z + cy * EYE.F - sx * EYE.sx * sy).applyMatrix4(eyeRestInv);
       eyeMeshes[k * 2].position.copy(wp); eyeMeshes[k * 2 + 1].position.copy(wp);
     });
+    // Straddle the visible crest: zero the bone-mid offset, then nudge by EYE_CREST_BIAS so the
+    // mesh ridge (slightly off the bone) sits between the lenses / at screen center.
+    var midX = (eyeMeshes[0].position.x + eyeMeshes[2].position.x) * 0.5;
+    for (var i = 0; i < eyeMeshes.length; i++) eyeMeshes[i].position.x -= midX - EYE_CREST_BIAS;
     eyeMidLocal.copy(eyeMeshes[0].position).add(eyeMeshes[2].position).multiplyScalar(0.5);
   }
   function buildEyes() {
@@ -1841,6 +1915,10 @@
     head.updateWorldMatrix(true, false);
     head.getWorldPosition(eyeHeadRest); head.getWorldScale(ws); eyeWs = ws.x;
     eyeRestInv = head.matrixWorld.clone().invert();
+    // Prefer the real rest yaw over a hardcoded guess; keep HEAD_LOOK in sync when available
+    var re = new THREE.Euler().setFromQuaternion(head.getWorldQuaternion(new THREE.Quaternion()), 'XYZ');
+    HEAD_REST_YAW = re.y;
+    if (typeof HEAD_LOOK !== 'undefined') HEAD_LOOK.yaw = -HEAD_REST_YAW;
     [-1, 1].forEach(function() {
       var core = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12),
         new THREE.MeshBasicMaterial({ color: 0xff2210, transparent: true, opacity: 0, depthWrite: false }));
@@ -2007,7 +2085,9 @@
   var RUN_AMP = 0.6, WALK_AMP = 0.5;
   var RUN_STEP = 2 * LEG_LEN * Math.sin(RUN_AMP), WALK_STEP = 2 * LEG_LEN * Math.sin(WALK_AMP);
   var HEAD_RUN_T = 2.0;       // seconds of the run
-  var HEAD_LOOK = { yaw: -0.35, pitch: 0.1 };   // extra head turn (radians) so the face points at the camera
+  // Face the camera (cancel HEAD_REST_YAW) and lock on the live eye midpoint.
+  // Eyes are crest-symmetric, so centering the lenses also centers the head crest.
+  var HEAD_LOOK = { yaw: -0.257, pitch: 0.1 };
   var CAM_F = new THREE.Vector3(0, 3.0, 9.6), TGT_F = new THREE.Vector3(0, 2.9, HEAD_Z);
   var EYE_CAM = new THREE.Vector3(0, 0, 0.32);   // camera offset from the eye midpoint during the close-up
   var HAND_CAM = new THREE.Vector3(0, 0.05, 2.5);                                                     // camera offset when reading the board
@@ -3277,17 +3357,14 @@
         poseLocalSlerp('Bone055_030', [[AX.x, -sw * 0.85 - swb * 0.3]], 1);
         pw('Bone003_03',  AX.x, 0.2 * r);
         pw('Bone006_06',  AX.x, HEAD_LOOK.pitch * q);
-        pw('Bone006_06',  AX.y, HEAD_LOOK.yaw * q);
+        pw('Bone006_06',  AX.y, -HEAD_REST_YAW * q);
         var stp = Math.floor(g / Math.PI);
         if (r > 0.35 && stp !== act.step) { act.step = stp; shake = Math.max(shake, 0.045); }
         var dk = act.out ? clamp01((hold - 0.45) * 2.2) : ease((s - 0.7) / 1.3);
         A.dark = dk;
         A.eye  = act.out ? dk : ease((s - 0.3) / 0.5);
-        var z2 = act.out ? clamp01((hold - 0.4) * 2) : ease((s - 2.0) / 1.0);
+        // Close-up camera is applied in updateActionPost after flushPose (live eye midpoint).
         A.lens = act.out ? clamp01((hold - 0.55) * 2.5) : ease((s - 2.75) / 0.75);
-        _v1.lerpVectors(act.cam0, CAM_F, q); _v2.lerpVectors(act.tgt0, TGT_F, q);
-        _v3.copy(act.eyeW); camera.position.lerpVectors(_v1, _v3.clone().add(EYE_CAM), z2);
-        controls.target.lerpVectors(_v2, _v3, z2);
         hud.style.opacity = A.dark;
         if (!act.out && s >= DATA_AT.head) act.dataShown = true;
         break;
@@ -3366,7 +3443,7 @@
         ud.swing.localToWorld(act.bc.set(0, -BOARD_DROP, 0));
         var rv = clamp01((s - 2.1) / 1.3);
         if (rv - ud.drawn > 0.02 || (rv >= 1 && ud.drawn < 1) || (s > 0.15 && ud.drawn === 0 && rv === 0 && !ud.init)) {
-          ud.init = true; ud.drawn = rv; drawBoardFace(ud.cv, ud.section, rv); ud.tex.needsUpdate = true;
+          ud.init = true; ud.drawn = rv; redrawBoard(ud, rv);
         }
         if (landed && !act.fired.land) {
           act.fired.land = 1;
@@ -3377,7 +3454,24 @@
         if (landed) { fxLight.color.copy(col); fxLight.position.copy(act.bc); fxLight.position.z += 1.2; fxLight.intensity = 1.6 * hold; }
         break;
       }
-      case 'head': updateLens(s, t); break;
+      case 'head': {
+        // After flushPose: lock camera on the live eye midpoint so both red lenses stay
+        // screen-centered at the original EYE_CAM distance.
+        var qH = act.out ? hold : ease(clamp01(s / HEAD_RUN_T));
+        var z2 = act.out ? clamp01((hold - 0.4) * 2) : ease((s - 2.0) / 1.0);
+        if (eyeMeshes.length >= 4) {
+          eyeMeshes[0].getWorldPosition(_v1);
+          eyeMeshes[2].getWorldPosition(_v2);
+          act.eyeW.copy(_v1).add(_v2).multiplyScalar(0.5);
+        }
+        _v1.lerpVectors(act.cam0, CAM_F, qH);
+        _v2.lerpVectors(act.tgt0, TGT_F, qH);
+        _v3.copy(act.eyeW);
+        camera.position.lerpVectors(_v1, _v3.clone().add(EYE_CAM), z2);
+        controls.target.lerpVectors(_v2, _v3, z2);
+        updateLens(s, t);
+        break;
+      }
       case 'stomp': {
         if (s >= 0.58 && !act.fired.hit) {
           act.fired.hit = 1;
@@ -3417,7 +3511,7 @@
 
   // ── Scene-wide look: blackout + red eyes ──────────────────────────────────
   var cWhite = new THREE.Color(0xffffff), cBlack = new THREE.Color(0x040406),
-      pGreen = new THREE.Color(0x3DDC84),  pRed  = new THREE.Color(0xff2a1a);
+      pGreen = new THREE.Color(0x7a8fa6),  pRed  = new THREE.Color(0xff2a1a);
   function applyEnv(now, t) {
     var d = A.dark;
     world.update(t, d);
@@ -3450,32 +3544,41 @@
     ['contact',    'Bone036_046', 'Bone037_047', 0.17],
     ['projects',   'Bone071_051', 'Bone072_052', 0.17]
   ];
+  // Small center dot + a slightly larger ring that ripples out (readable, not oversized)
+  var HINT_COLORS = {
+    about: 0xa8e6c0, skills: 0xf0b0b0, experience: 0xa8ddd8, education: 0xe8d9a0,
+    contact: 0xf0c49a, projects: 0xa8c8e8, works: 0xc9b4f0
+  };
   var hintDotTex = (function () {
     var c = document.createElement('canvas'); c.width = c.height = 64;
-    var g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-    r.addColorStop(0, 'rgba(255,255,255,0.95)'); r.addColorStop(0.18, 'rgba(255,255,255,0.8)');
-    r.addColorStop(0.4, 'rgba(255,255,255,0.12)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+    var g = c.getContext('2d');
+    var r = g.createRadialGradient(32, 32, 0, 32, 32, 14);
+    r.addColorStop(0, 'rgba(255,255,255,0.95)');
+    r.addColorStop(0.45, 'rgba(255,255,255,0.55)');
+    r.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = r; g.fillRect(0, 0, 64, 64);
-    g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 1.5;
-    g.beginPath(); g.arc(32, 32, 17, 0, Math.PI * 2); g.stroke();
     return new THREE.CanvasTexture(c);
   })();
   var hintRippleTex = (function () {
     var c = document.createElement('canvas'); c.width = c.height = 64;
     var g = c.getContext('2d');
-    g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 2.5;
-    g.beginPath(); g.arc(32, 32, 26, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 2;
+    g.beginPath(); g.arc(32, 32, 22, 0, Math.PI * 2); g.stroke();
     return new THREE.CanvasTexture(c);
   })();
-  var HINT_PING = 2.6;
+  var HINT_PING = 2.2;
+  var HINT_DOT_S = 0.032;   // normal-size center dot (screen-constant)
+  var HINT_RING0 = 0.042;   // ring starts just bigger than the dot
+  var HINT_RING1 = 0.07;    // fades out only a little larger
   var hintDots = HINT_DEFS.map(function (d, i) {
-    var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: hintDotTex, color: 0xcfe0ff, transparent: true, opacity: 0, depthWrite: false, fog: false }));
-    sp.scale.setScalar(0.34); sp.renderOrder = 8; sp.visible = false;
+    var col = HINT_COLORS[d[0]] || 0xcfe0ff;
+    var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: hintDotTex, color: col, transparent: true, opacity: 0, depthWrite: false, fog: false, depthTest: false, sizeAttenuation: false }));
+    sp.scale.set(HINT_DOT_S, HINT_DOT_S, 1); sp.renderOrder = 8; sp.visible = false;
     scene.add(sp);
-    var rp = new THREE.Sprite(new THREE.SpriteMaterial({ map: hintRippleTex, color: 0xcfe0ff, transparent: true, opacity: 0, depthWrite: false, fog: false }));
-    rp.renderOrder = 7; rp.visible = false;
+    var rp = new THREE.Sprite(new THREE.SpriteMaterial({ map: hintRippleTex, color: col, transparent: true, opacity: 0, depthWrite: false, fog: false, depthTest: false, sizeAttenuation: false }));
+    rp.scale.set(HINT_RING0, HINT_RING0, 1); rp.renderOrder = 7; rp.visible = false;
     scene.add(rp);
-    return { sp: sp, rp: rp, def: d, k: 0, ph: i * 1.3 };
+    return { sp: sp, rp: rp, def: d, k: 0, ph: i * 1.15 };
   });
   var _hp1 = new THREE.Vector3(), _hp2 = new THREE.Vector3();
   function tickHintDots(t, delta) {
@@ -3485,22 +3588,24 @@
       var h = hintDots[i], d = h.def, A_ = BONE[d[1]], B_ = BONE[d[2]];
       var target = 0;
       if (idle && A_ && B_) {
-        target = 0.42 + 0.16 * Math.sin(t * 1.6 + h.ph);
-        if (hoverSection === d[0]) target = 0.95;
+        target = 0.55 + 0.08 * Math.sin(t * 1.4 + h.ph);
+        if (hoverSection === d[0]) target = 0.8;
       }
       h.k += (target - h.k) * Math.min(1, delta * 6);
       h.sp.visible = h.k > 0.01;
       if (!h.sp.visible) { h.rp.visible = false; continue; }
       A_.getWorldPosition(_hp1); B_.getWorldPosition(_hp2);
       _hp1.add(_hp2).multiplyScalar(0.5);
-      _hp2.subVectors(camera.position, _hp1).normalize().multiplyScalar(d[3] * 0.92);
+      _hp2.subVectors(camera.position, _hp1).normalize().multiplyScalar(d[3] * 1.05);
       h.sp.position.copy(_hp1).add(_hp2);
+      h.sp.scale.set(HINT_DOT_S, HINT_DOT_S, 1);
       h.sp.material.opacity = h.k;
       var pp = ((t + h.ph) % HINT_PING) / HINT_PING;
       h.rp.visible = true;
       h.rp.position.copy(h.sp.position);
-      h.rp.scale.setScalar(0.3 + pp * 0.55);
-      h.rp.material.opacity = (1 - pp) * (1 - pp) * 0.5 * h.k;
+      var rs = HINT_RING0 + (HINT_RING1 - HINT_RING0) * pp;
+      h.rp.scale.set(rs, rs, 1);
+      h.rp.material.opacity = (1 - pp) * (1 - pp) * 0.55 * h.k;
     }
   }
 
@@ -3530,6 +3635,77 @@
   var _handQ = new THREE.Quaternion();
   var _handE = new THREE.Euler();
 
+
+  // ── Lighthouse lantern: click cycles colors/off; hold aims beam at cursor ───
+  var LANTERN_COLORS = [0xffe3a0, 0x7ec8ff, 0xff6b6b, 0x9dffb0, 0xd4a1ff, 0xff9a3c];
+  var lanternSys = {
+    on: true, colorIdx: 0, follow: false, holdT0: 0, holding: false,
+    light: null, aim: new THREE.Vector3()
+  };
+  lanternSys.light = new THREE.PointLight(LANTERN_COLORS[0], 1.6, 28, 2);
+  scene.add(lanternSys.light);
+  function syncLanternVisual() {
+    if (!world.lantern) return;
+    var on = lanternSys.on, col = LANTERN_COLORS[lanternSys.colorIdx];
+    world.lantern.setColor(col);
+    world.lantern.setOn(on);
+    lanternSys.light.color.setHex(col);
+    lanternSys.light.intensity = on ? (lanternSys.follow ? 2.4 : 1.6) : 0;
+    if (!lanternSys.follow) {
+      world.lantern.getWorldPos(lanternSys.aim);
+      lanternSys.light.position.copy(lanternSys.aim);
+    }
+  }
+  function cycleLantern() {
+    if (!lanternSys.on) { lanternSys.on = true; lanternSys.colorIdx = 0; }
+    else if (lanternSys.colorIdx < LANTERN_COLORS.length - 1) lanternSys.colorIdx++;
+    else { lanternSys.on = false; }
+    syncLanternVisual();
+  }
+  function lanternHit(e) {
+    if (!world.lantern) return false;
+    var rect = renderer.domElement.getBoundingClientRect();
+    mouse2.x =  ((e.clientX - rect.left) / rect.width)  * 2 - 1;
+    mouse2.y = -((e.clientY - rect.top)  / rect.height) * 2 + 1;
+    raycaster.setFromCamera(mouse2, camera);
+    return raycaster.intersectObjects(world.lantern.hitMeshes, true).length > 0;
+  }
+  function aimLanternFromEvent(e) {
+    if (!world.lantern) return;
+    var rect = renderer.domElement.getBoundingClientRect();
+    mouse2.x =  ((e.clientX - rect.left) / rect.width)  * 2 - 1;
+    mouse2.y = -((e.clientY - rect.top)  / rect.height) * 2 + 1;
+    raycaster.setFromCamera(mouse2, camera);
+    var y = world.lantern.getWorldPos(lanternSys.aim).y;
+    var plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -y);
+    var hit = new THREE.Vector3();
+    if (!raycaster.ray.intersectPlane(plane, hit)) {
+      hit.copy(raycaster.ray.origin).addScaledVector(raycaster.ray.direction, 40);
+      hit.y = y;
+    }
+    lanternSys.aim.copy(hit);
+    lanternSys.light.position.copy(hit);
+    world.lantern.aimAt(hit);
+  }
+  window.addEventListener('pointerdown', function (e) {
+    if (introActive || e.button !== 0) return;
+    if (lanternHit(e)) { lanternSys.holding = true; lanternSys.holdT0 = Date.now(); }
+  });
+  window.addEventListener('pointermove', function (e) {
+    if (lanternSys.holding && !lanternSys.follow && Date.now() - lanternSys.holdT0 > 180) {
+      lanternSys.follow = true; lanternSys.on = true; syncLanternVisual();
+    }
+    if (lanternSys.follow) aimLanternFromEvent(e);
+  });
+  window.addEventListener('pointerup', function () {
+    if (!lanternSys.holding) return;
+    var held = Date.now() - lanternSys.holdT0;
+    lanternSys.holding = false;
+    if (held < 220 && !lanternSys.follow) cycleLantern();
+  });
+  // sync once lighthouse API is ready
+  setTimeout(syncLanternVisual, 0);
+
   // Cache the model after the first download so return visits skip the ~42 MB fetch.
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
@@ -3539,7 +3715,7 @@
 
   function animate() {
     requestAnimationFrame(animate);
-    var delta = clock.getDelta();
+    var delta = Math.min(clock.getDelta(), 1 / 25);
     var t     = clock.elapsedTime;
     var now   = Date.now() / 1000;
 
