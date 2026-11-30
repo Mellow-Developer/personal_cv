@@ -1516,7 +1516,7 @@
   var AX = { x: new THREE.Vector3(1,0,0), y: new THREE.Vector3(0,1,0), z: new THREE.Vector3(0,0,1) };
   var BONE = {}, posable = [];
   var _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _qP = new THREE.Quaternion();
-  var _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3();
+  var _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _eyeOff = new THREE.Vector3();
   var _e1 = new THREE.Euler(), _shk = new THREE.Vector3();
 
   function initRig(bones) {
@@ -2101,25 +2101,12 @@
     for (i = 0; i < 2; i++) { eyeMeshes[i * 2].getWorldPosition(_v1); act.eyeW.add(_v1); }
     act.eyeW.multiplyScalar(0.5);
     var fl = 0.85 + 0.15 * Math.sin(t * 23) * Math.sin(t * 5.1);
-    // Portrait phones: two side-by-side lenses can't fit the narrow view, so stack them vertically
-    // (top/bottom of the screen) and size them to the visible width instead.
-    var stack = camera.aspect < 0.9, stackR = 0, stackUp = _v2;
-    if (stack) {
-      var tv = Math.tan(camera.fov * Math.PI / 360), ds0 = camera.position.distanceTo(act.eyeW);
-      stackR = Math.min(tv * camera.aspect * ds0 * 0.95, tv * ds0 * 0.44);
-      stackUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
-    }
     for (i = 0; i < 2; i++) {
       var L = lensObjs[i];
       L.g.visible = amt > 0.01;
       if (!L.g.visible) continue;
-      if (stack) {
-        L.g.position.copy(act.eyeW).addScaledVector(stackUp, (i === 0 ? 1 : -1) * stackR * 1.03);
-        L.g.scale.setScalar(stackR * (0.25 + 0.75 * amt));
-      } else {
-        eyeMeshes[i * 2].getWorldPosition(L.g.position);          // exactly on its own eye
-        L.g.scale.setScalar(LENS_R * (0.25 + 0.75 * amt));
-      }
+      eyeMeshes[i * 2].getWorldPosition(L.g.position);          // exactly on its own eye
+      L.g.scale.setScalar(LENS_R * (0.25 + 0.75 * amt));
       L.g.lookAt(camera.position);
       L.disc.material.opacity = amt; L.rim.material.opacity = amt * fl;
       if (amt > 0.5) {
@@ -3555,11 +3542,15 @@
           eyeMeshes[0].getWorldPosition(_v1);
           eyeMeshes[2].getWorldPosition(_v2);
           act.eyeW.copy(_v1).add(_v2).multiplyScalar(0.5);
+          // Narrow portrait screens: back off just enough that BOTH eye lenses fit side by side.
+          var tanE = Math.tan(camera.fov * Math.PI / 360);
+          act.eyeCamZ = Math.max(EYE_CAM.z, ((_v1.distanceTo(_v2) / 2 + LENS_R) * 1.06) / (tanE * camera.aspect));
         }
         _v1.lerpVectors(act.cam0, CAM_F, qH);
         _v2.lerpVectors(act.tgt0, TGT_F, qH);
         _v3.copy(act.eyeW);
-        camera.position.lerpVectors(_v1, _v3.clone().add(EYE_CAM), z2);
+        _eyeOff.set(EYE_CAM.x, EYE_CAM.y, act.eyeCamZ || EYE_CAM.z);
+        camera.position.lerpVectors(_v1, _eyeOff.add(_v3), z2);
         controls.target.lerpVectors(_v2, _v3, z2);
         updateLens(s, t);
         break;
