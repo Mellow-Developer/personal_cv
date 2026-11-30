@@ -1756,7 +1756,7 @@
   function drawBoardFace(cv, section, reveal, scrollY) {
     var g = cv.getContext('2d'), d = CV_DATA[section], W = cv.width, H = cv.height, col = d.color, c = d.content;
     scrollY = Math.max(0, scrollY || 0);
-    var mob = isMobile;
+    var port = H > W, mob = isMobile || port;
     var contentTop = mob ? 118 : 140, contentBot = H - (mob ? 48 : 40), viewH = contentBot - contentTop;
     var grad = g.createLinearGradient(0, 0, 0, H); grad.addColorStop(0, '#1a2136'); grad.addColorStop(1, '#10141f');
     g.clearRect(0, 0, W, H); g.fillStyle = grad; g.fillRect(0, 0, W, H);
@@ -1778,8 +1778,9 @@
 
     if (section === 'skills') {
       // Mobile: stack category title above chips for readable width. Desktop: side label.
-      var LBL_W = mob ? 0 : 250, PX0 = mob ? 48 : (60 + LBL_W + 20), PXW = W - (mob ? 48 : 60) - PX0;
-      var PH = mob ? 44 : 34, PG = mob ? 12 : 10, RG = mob ? 28 : 22, chipFont = mob ? 26 : 20, titleFont = mob ? 28 : 22;
+      var LBL_W = mob ? 0 : 250, PX0 = mob ? 40 : (60 + LBL_W + 20), PXW = W - (mob ? 40 : 60) - PX0 - (mob ? 8 : 0);
+      var PH = mob ? (port ? 52 : 44) : 34, PG = mob ? (port ? 14 : 12) : 10, RG = mob ? (port ? 34 : 28) : 22;
+      var chipFont = mob ? (port ? 30 : 26) : 20, titleFont = mob ? (port ? 32 : 28) : 22;
       g.font = chipFont + 'px sans-serif';
       var rows = c.categories.map(function(cat) {
         var lines = [[]], x = 0;
@@ -1797,7 +1798,7 @@
       rows.forEach(function(r) {
         g.globalAlpha = 1; g.textAlign = 'left'; g.fillStyle = col; g.font = 'bold ' + titleFont + 'px sans-serif';
         if (mob) {
-          g.fillText(r.name.toUpperCase(), 48, y + titleFont / 2);
+          g.fillText(r.name.toUpperCase(), 40, y + titleFont / 2);
           y += titleFont + 12;
         } else {
           g.fillText(r.name.toUpperCase(), 60, y + PH / 2);
@@ -1814,7 +1815,7 @@
       });
     } else if (section === 'experience') {
       // Mobile: one full-width column. Desktop: two packed columns.
-      var COLW = mob ? (W - 96) : 490, COLGAP = 40, colXs = mob ? [48] : [60, 60 + COLW + COLGAP];
+      var COLW = mob ? (W - 88) : 490, COLGAP = 40, colXs = mob ? [40] : [60, 60 + COLW + COLGAP];
       var nCols = colXs.length;
       function fitText(txt, maxW, px, weight) {
         var f = px; g.font = weight + ' ' + f + 'px sans-serif';
@@ -1822,15 +1823,16 @@
         return txt;
       }
       var packed = [], colY = [];
+      var hdrH = port ? 124 : (mob ? 72 : 58);
       for (var ci = 0; ci < nCols; ci++) colY[ci] = 8;
       c.jobs.forEach(function(j, i) {
         var tg = j.tags && j.tags.length ? j.tags.join(' \u00B7 ') : (j.description || '');
-        var bodyPx = mob ? 22 : 16;
+        var bodyPx = mob ? (port ? 26 : 22) : 16;
         g.font = bodyPx + 'px sans-serif';
         var lines = wrapText(g, tg, COLW);
-        if (lines.length > (mob ? 4 : 3)) { g.font = (mob ? 18 : 14) + 'px sans-serif'; lines = wrapText(g, tg, COLW); bodyPx = mob ? 18 : 14; }
-        var lineH = mob ? 24 : 17;
-        var h = (mob ? 72 : 58) + lines.length * lineH + (mob ? 22 : 18);
+        if (lines.length > (port ? 6 : mob ? 4 : 3)) { bodyPx = port ? 23 : mob ? 18 : 14; g.font = bodyPx + 'px sans-serif'; lines = wrapText(g, tg, COLW); }
+        var lineH = mob ? Math.round(bodyPx * 1.2) : 17;
+        var h = hdrH + lines.length * lineH + (mob ? 24 : 18);
         var colIdx = 0;
         if (nCols > 1) colIdx = colY[0] <= colY[1] ? 0 : 1;
         packed.push({ j: j, i: i, lines: lines, h: h, col: colIdx, y: colY[colIdx], bodyPx: bodyPx, lineH: lineH });
@@ -1840,16 +1842,25 @@
       packed.forEach(function(p) {
         var j = p.j, x0 = colXs[p.col], y0 = p.y, a = al(p.i, c.jobs.length);
         g.globalAlpha = a; g.textAlign = 'left';
-        g.fillStyle = '#ffffff'; fitText(j.company, COLW - (mob ? 100 : 120), mob ? 32 : 26, 'bold'); g.fillText(j.company, x0, y0 + (mob ? 16 : 12));
-        (j.links || []).filter(function(l) { return l.icon; }).slice(0, 5).reverse().forEach(function(l, li) {
-          drawAppIcon(g, l.icon, x0 + COLW - (mob ? 34 : 30) - li * (mob ? 40 : 36), y0 - 2, mob ? 32 : 28);
+        var icons = (j.links || []).filter(function(l) { return l.icon; }).slice(0, 5);
+        var icoS = mob ? (port ? 38 : 32) : 28, icoStep = icoS + (mob ? 8 : 8);
+        var icoW = icons.length ? icons.length * icoStep + 8 : 0;
+        g.fillStyle = '#ffffff'; fitText(j.company, COLW - icoW, mob ? (port ? 36 : 32) : 26, 'bold');
+        g.fillText(j.company, x0, y0 + (mob ? 16 : 12));
+        icons.slice().reverse().forEach(function(l, li) {
+          drawAppIcon(g, l.icon, x0 + COLW - icoS - li * icoStep, y0 - 2, icoS);
         });
         var per = periodShort(j.period);
-        g.font = (mob ? 20 : 17) + 'px sans-serif'; var pw2 = g.measureText(per).width;
-        g.textAlign = 'right'; g.fillStyle = '#8f9ab3'; g.fillText(per, x0 + COLW, y0 + (mob ? 46 : 38));
-        g.textAlign = 'left'; g.fillStyle = col; fitText(j.role, COLW - pw2 - 16, mob ? 24 : 20, 'bold'); g.fillText(j.role, x0, y0 + (mob ? 46 : 38));
-        g.fillStyle = '#c5cce0'; g.font = p.bodyPx + 'px sans-serif';
-        p.lines.forEach(function(ln, li) { g.fillText(ln, x0, y0 + (mob ? 72 : 58) + li * p.lineH); });
+        g.font = (mob ? (port ? 22 : 20) : 17) + 'px sans-serif'; var pw2 = g.measureText(per).width;
+        if (port) {
+          g.textAlign = 'left'; g.fillStyle = col; fitText(j.role, COLW, 28, 'bold'); g.fillText(j.role, x0, y0 + 58);
+          g.font = '22px sans-serif'; g.fillStyle = '#8f9ab3'; g.fillText(per, x0, y0 + 90);
+        } else {
+          g.textAlign = 'right'; g.fillStyle = '#8f9ab3'; g.fillText(per, x0 + COLW, y0 + (mob ? 46 : 38));
+          g.textAlign = 'left'; g.fillStyle = col; fitText(j.role, COLW - pw2 - 16, mob ? 24 : 20, 'bold'); g.fillText(j.role, x0, y0 + (mob ? 46 : 38));
+        }
+        g.textAlign = 'left'; g.fillStyle = '#c5cce0'; g.font = p.bodyPx + 'px sans-serif';
+        p.lines.forEach(function(ln, li) { g.fillText(ln, x0, y0 + hdrH + li * p.lineH); });
         g.fillStyle = hexToRgba(col, 0.18); g.fillRect(x0, y0 + p.h - 10, COLW, 1);
       });
     }
@@ -1888,7 +1899,9 @@
     return m;
   }
   function makeBoard(section) {
-    var cv = document.createElement('canvas'); cv.width = 1100; cv.height = 720;
+    var portrait = window.innerWidth / window.innerHeight < 0.9;
+    var FW = portrait ? 1.5 : 2.14, FH = portrait ? 2.3 : 1.4, drop = BOARD_BL + FH / 2;
+    var cv = document.createElement('canvas'); cv.width = portrait ? 720 : 1100; cv.height = portrait ? 1104 : 720;
     var tex = new THREE.CanvasTexture(cv); tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
     var rig = new THREE.Group(), swing = new THREE.Group(); rig.add(swing);
     var ropeMat = new THREE.MeshStandardMaterial({ color: 0xc9a46a, roughness: 0.9, transparent: true, opacity: 1 });
@@ -1897,22 +1910,22 @@
     rig.add(ring);
     var up = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 14, 6), ropeMat);
     up.position.y = 7.1; rig.add(up);                                  // the line going up into the sky
-    var top = new THREE.Vector3(0, -0.08, 0), half = 1.0, by = -BOARD_BL;
+    var top = new THREE.Vector3(0, -0.08, 0), half = FW / 2 - 0.07, by = -BOARD_BL;
     swing.add(makeCyl(top, new THREE.Vector3(-half, by, 0.02), 0.016, ropeMat));
     swing.add(makeCyl(top, new THREE.Vector3( half, by, 0.02), 0.016, ropeMat));
-    var frame = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.52, 0.09),
+    var frame = new THREE.Mesh(new THREE.BoxGeometry(FW + 0.16, FH + 0.12, 0.09),
       new THREE.MeshStandardMaterial({ color: 0x2a2018, roughness: 0.8 }));
-    frame.position.y = -BOARD_DROP;
-    var face = new THREE.Mesh(new THREE.PlaneGeometry(2.14, 1.4), new THREE.MeshBasicMaterial({ map: tex }));
-    face.position.set(0, -BOARD_DROP, 0.05);
-    var back = new THREE.Mesh(new THREE.PlaneGeometry(2.14, 1.4), new THREE.MeshBasicMaterial({ color: 0x151a28 }));
-    back.position.set(0, -BOARD_DROP, -0.05); back.rotation.y = Math.PI;
+    frame.position.y = -drop;
+    var face = new THREE.Mesh(new THREE.PlaneGeometry(FW, FH), new THREE.MeshBasicMaterial({ map: tex }));
+    face.position.set(0, -drop, 0.05);
+    var back = new THREE.Mesh(new THREE.PlaneGeometry(FW, FH), new THREE.MeshBasicMaterial({ color: 0x151a28 }));
+    back.position.set(0, -drop, -0.05); back.rotation.y = Math.PI;
     [-half, half].forEach(function(x) {                                 // little eyelets where the strings tie on
       var e = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 10), ringMat);
       e.position.set(x, by, 0.02); swing.add(e);
     });
     swing.add(frame); swing.add(face); swing.add(back);
-    rig.userData = { tex: tex, cv: cv, section: section, swing: swing, rope: up, drawn: 0, scrollY: 0, maxScroll: 0 };
+    rig.userData = { tex: tex, cv: cv, section: section, swing: swing, rope: up, drawn: 0, scrollY: 0, maxScroll: 0, drop: drop, frameW: FW + 0.16, frameH: FH + 0.12 };
     rig.userData.maxScroll = drawBoardFace(cv, section, 0, 0);
     tex.needsUpdate = true;
     rig.traverse(function(o) { if (o.isMesh) o.castShadow = true; });
@@ -2088,12 +2101,25 @@
     for (i = 0; i < 2; i++) { eyeMeshes[i * 2].getWorldPosition(_v1); act.eyeW.add(_v1); }
     act.eyeW.multiplyScalar(0.5);
     var fl = 0.85 + 0.15 * Math.sin(t * 23) * Math.sin(t * 5.1);
+    // Portrait phones: two side-by-side lenses can't fit the narrow view, so stack them vertically
+    // (top/bottom of the screen) and size them to the visible width instead.
+    var stack = camera.aspect < 0.9, stackR = 0, stackUp = _v2;
+    if (stack) {
+      var tv = Math.tan(camera.fov * Math.PI / 360), ds0 = camera.position.distanceTo(act.eyeW);
+      stackR = Math.min(tv * camera.aspect * ds0 * 0.95, tv * ds0 * 0.44);
+      stackUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
+    }
     for (i = 0; i < 2; i++) {
       var L = lensObjs[i];
       L.g.visible = amt > 0.01;
       if (!L.g.visible) continue;
-      eyeMeshes[i * 2].getWorldPosition(L.g.position);          // exactly on its own eye
-      L.g.scale.setScalar(LENS_R * (0.25 + 0.75 * amt));
+      if (stack) {
+        L.g.position.copy(act.eyeW).addScaledVector(stackUp, (i === 0 ? 1 : -1) * stackR * 1.03);
+        L.g.scale.setScalar(stackR * (0.25 + 0.75 * amt));
+      } else {
+        eyeMeshes[i * 2].getWorldPosition(L.g.position);          // exactly on its own eye
+        L.g.scale.setScalar(LENS_R * (0.25 + 0.75 * amt));
+      }
       L.g.lookAt(camera.position);
       L.disc.material.opacity = amt; L.rim.material.opacity = amt * fl;
       if (amt > 0.5) {
@@ -3349,7 +3375,10 @@
         var cz = act.out ? hold : ease((s - 1.6) / 1.0);       // camera glides in on the board
         A.hideUi = cz;
         if (!HAND.noCam) {
-          camera.position.lerpVectors(act.cam0, _v1.copy(act.bc).add(HAND_CAM), cz);
+          var bu = act.board.userData, tanV = Math.tan(camera.fov * Math.PI / 360);
+          var fitZ = Math.max((bu.frameH / 2 * 1.16) / tanV, (bu.frameW / 2 * 1.08) / (tanV * camera.aspect));
+          _v2.set(HAND_CAM.x, HAND_CAM.y, (isMobile || bu.frameH > bu.frameW) ? fitZ : Math.max(HAND_CAM.z, fitZ));
+          camera.position.lerpVectors(act.cam0, _v1.copy(act.bc).add(_v2), cz);
           controls.target.lerpVectors(act.tgt0, act.bc, cz);
         }
         if (!act.out && s >= DATA_AT.hand) act.dataShown = true;
@@ -3503,7 +3532,7 @@
         ud.swing.rotation.y = landed ? 0 : (1 - p) * side * 1.4;
         ud.rope.material.opacity = landed ? Math.max(0, 1 - (s - LAND) / 0.6) : 1;
         ud.rope.visible = ud.rope.material.opacity > 0.01;
-        ud.swing.localToWorld(act.bc.set(0, -BOARD_DROP, 0));
+        ud.swing.localToWorld(act.bc.set(0, -ud.drop, 0));
         var rv = clamp01((s - 2.1) / 1.3);
         if (rv - ud.drawn > 0.02 || (rv >= 1 && ud.drawn < 1) || (s > 0.15 && ud.drawn === 0 && rv === 0 && !ud.init)) {
           ud.init = true; ud.drawn = rv; redrawBoard(ud, rv);
