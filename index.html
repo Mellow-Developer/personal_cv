@@ -476,7 +476,9 @@
       buildEyes();
       buildLens();
 
-      document.getElementById('hint').textContent = 'Click the Giant / track / lighthouse';
+      document.getElementById('hint').textContent = isMobile
+        ? 'Tap the Giant / track / lighthouse'
+        : 'Click the Giant / track / lighthouse';
       loadState.model = 1; updateLoadingUI(); maybeStartIntro();
       // Seed the Cache Storage copy even if the SW was not yet controlling this first load
       if (window.caches) {
@@ -1290,7 +1292,9 @@
       if (!trainSys.cardShown && traveled > 2.6) {
         trainSys.cardShown = true;
         openCard('works');
-        document.getElementById('hint').textContent = 'Click the Giant or the train again anytime';
+        document.getElementById('hint').textContent = isMobile
+          ? 'Tap the Giant or the train again anytime'
+          : 'Click the Giant or the train again anytime';
       }
       if (traveled > 6.5) trainSys.state = 'done';
       return;
@@ -1442,11 +1446,13 @@
     }
   });
 
-  window.addEventListener('click', function(e) {
+  // iOS Safari often never synthesizes `click` after OrbitControls touch handlers
+  // call preventDefault. Drive scene taps from pointerup with a small-move threshold.
+  function handleSceneTap(e) {
     if (introActive) { if (introStarted) finishIntro(); return; }
-    // Don't intercept clicks on the card overlay
+    if (e.target && e.target.closest && (e.target.closest('#card-overlay') || e.target.closest('#scene-close') || e.target.closest('#loading'))) return;
     var li = lensAt(e);
-    if (li >= 0) { nextLensPage(li); return; }   // click an eye → next page for that eye
+    if (li >= 0) { nextLensPage(li); return; }
     if (typeof lanternSys !== 'undefined' && lanternSys.follow) {
       if (!lanternHit(e)) { lanternSys.follow = false; if (world.lantern) world.lantern.freeSpin(); syncLanternVisual(); }
       return;
@@ -1454,13 +1460,46 @@
     if (typeof lanternHit === 'function' && lanternHit(e)) return;
     if (closeScene()) return;
     if (overlay.classList.contains('active')) return;
-    if (act) return;   // an animation is still playing
+    if (act) return;
     var section = getSectionAt(e);
     if (!section) return;
     if (section === 'works') { startTrackSequence(); return; }
     if (activeSection === section) { resetActive(); closeCard(); }
     else activateSection(section);
-  });
+  }
+  var tapState = null, tapSuppressClick = false, boardDrag = null;
+  window.addEventListener('pointerdown', function (e) {
+    if (e.isPrimary === false) return;
+    if (typeof e.button === 'number' && e.button !== 0) return;
+    tapState = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId };
+    if (act && act.kind === 'hand' && act.board && !act.out && act.dataShown) {
+      boardDrag = { y: e.clientY, id: e.pointerId, moved: false };
+    }
+    if (typeof lanternPointerDown === 'function') lanternPointerDown(e);
+  }, true);
+  window.addEventListener('pointerup', function (e) {
+    if (typeof lanternPointerUp === 'function') lanternPointerUp();
+    var draggedBoard = boardDrag && boardDrag.id === e.pointerId && boardDrag.moved;
+    boardDrag = null;
+    if (!tapState || e.pointerId !== tapState.id) return;
+    var dx = e.clientX - tapState.x, dy = e.clientY - tapState.y, dt = Date.now() - tapState.t;
+    var wasTap = !draggedBoard && (dx * dx + dy * dy) < 140 && dt < 550;
+    tapState = null;
+    if (!wasTap) return;
+    tapSuppressClick = true;
+    setTimeout(function () { tapSuppressClick = false; }, 450);
+    handleSceneTap(e);
+  }, true);
+  window.addEventListener('pointercancel', function () {
+    tapState = null; boardDrag = null;
+    if (lanternSys) { lanternSys.holding = false; }
+  }, true);
+  window.addEventListener('click', function (e) {
+    if (tapSuppressClick) { e.preventDefault(); e.stopPropagation(); return; }
+    // Desktop / older browsers: keep click as a fallback when pointer taps did not run
+    if (window.PointerEvent) return;
+    handleSceneTap(e);
+  }, true);
 
   window.addEventListener('resize', function() {
     camera.aspect = window.innerWidth / window.innerHeight;
@@ -1717,85 +1756,100 @@
   function drawBoardFace(cv, section, reveal, scrollY) {
     var g = cv.getContext('2d'), d = CV_DATA[section], W = cv.width, H = cv.height, col = d.color, c = d.content;
     scrollY = Math.max(0, scrollY || 0);
-    var contentTop = 140, contentBot = H - 40, viewH = contentBot - contentTop;
+    var mob = isMobile;
+    var contentTop = mob ? 118 : 140, contentBot = H - (mob ? 48 : 40), viewH = contentBot - contentTop;
     var grad = g.createLinearGradient(0, 0, 0, H); grad.addColorStop(0, '#1a2136'); grad.addColorStop(1, '#10141f');
     g.clearRect(0, 0, W, H); g.fillStyle = grad; g.fillRect(0, 0, W, H);
-    g.strokeStyle = col; g.lineWidth = 10; g.strokeRect(5, 5, W - 10, H - 10);
+    g.strokeStyle = col; g.lineWidth = mob ? 8 : 10; g.strokeRect(5, 5, W - 10, H - 10);
     g.textBaseline = 'middle'; g.textAlign = 'left';
-    g.fillStyle = col; g.font = '54px sans-serif'; g.fillText(d.icon, 48, 72);
-    g.font = 'bold 44px sans-serif'; g.fillText(d.label.toUpperCase(), 120, 72);
-    g.fillStyle = '#8f9ab3'; g.font = '24px sans-serif'; g.textAlign = 'right'; g.fillText(CV_DATA.meta.name, W - 48, 72);
-    g.fillStyle = col; g.globalAlpha = 0.5; g.fillRect(48, 122, W - 96, 3); g.globalAlpha = 1;
+    g.fillStyle = col; g.font = (mob ? 48 : 54) + 'px sans-serif'; g.fillText(d.icon, 40, mob ? 62 : 72);
+    g.font = 'bold ' + (mob ? 40 : 44) + 'px sans-serif'; g.fillText(d.label.toUpperCase(), mob ? 100 : 120, mob ? 62 : 72);
+    if (!mob) {
+      g.fillStyle = '#8f9ab3'; g.font = '24px sans-serif'; g.textAlign = 'right'; g.fillText(CV_DATA.meta.name, W - 48, 72);
+    }
+    g.fillStyle = col; g.globalAlpha = 0.5; g.fillRect(40, mob ? 100 : 122, W - 80, 3); g.globalAlpha = 1;
     g.textAlign = 'left';
     function al(i, total) { return clamp01(reveal * (total + 1) - i); }
 
     var contentH = 0;
     g.save();
-    g.beginPath(); g.rect(24, contentTop, W - 48, viewH); g.clip();
+    g.beginPath(); g.rect(20, contentTop, W - 40, viewH); g.clip();
     g.translate(0, contentTop - scrollY);
 
     if (section === 'skills') {
-      var LBL_W = 250, PX0 = 60 + LBL_W + 20, PXW = W - 60 - PX0, PH = 34, PG = 10, RG = 22;
-      g.font = '20px sans-serif';
+      // Mobile: stack category title above chips for readable width. Desktop: side label.
+      var LBL_W = mob ? 0 : 250, PX0 = mob ? 48 : (60 + LBL_W + 20), PXW = W - (mob ? 48 : 60) - PX0;
+      var PH = mob ? 44 : 34, PG = mob ? 12 : 10, RG = mob ? 28 : 22, chipFont = mob ? 26 : 20, titleFont = mob ? 28 : 22;
+      g.font = chipFont + 'px sans-serif';
       var rows = c.categories.map(function(cat) {
         var lines = [[]], x = 0;
         cat.items.forEach(function(it) {
-          var w = g.measureText(it).width + 28;
+          var w = g.measureText(it).width + (mob ? 34 : 28);
           if (x + w > PXW && lines[lines.length - 1].length) { lines.push([]); x = 0; }
           lines[lines.length - 1].push({ t: it, w: w, x: x }); x += w + PG;
         });
-        return { name: cat.name, lines: lines, h: lines.length * (PH + PG) - PG };
+        var chipsH = lines.length * (PH + PG) - PG;
+        return { name: cat.name, lines: lines, h: chipsH + (mob ? titleFont + 14 : 0) };
       });
       var tot = c.categories.reduce(function(n, k) { return n + k.items.length; }, 0), idx = 0;
       contentH = rows.reduce(function(n, r) { return n + r.h; }, 0) + RG * Math.max(0, rows.length - 1);
-      // Center vertically only when everything fits
-      var y = contentH < viewH ? Math.max(0, (viewH - contentH) / 2) : 8;
+      var y = (!mob && contentH < viewH) ? Math.max(0, (viewH - contentH) / 2) : 8;
       rows.forEach(function(r) {
-        g.globalAlpha = 1; g.textAlign = 'left'; g.fillStyle = col; g.font = 'bold 22px sans-serif';
-        g.fillText(r.name.toUpperCase(), 60, y + PH / 2);
+        g.globalAlpha = 1; g.textAlign = 'left'; g.fillStyle = col; g.font = 'bold ' + titleFont + 'px sans-serif';
+        if (mob) {
+          g.fillText(r.name.toUpperCase(), 48, y + titleFont / 2);
+          y += titleFont + 12;
+        } else {
+          g.fillText(r.name.toUpperCase(), 60, y + PH / 2);
+        }
         r.lines.forEach(function(ln, li) {
           ln.forEach(function(it) {
             var a = al(idx++, tot), py = y + li * (PH + PG);
             g.globalAlpha = a;
             g.fillStyle = hexToRgba(col, 0.2); pill(g, PX0 + it.x, py, it.w, PH, PH / 2); g.fill();
-            g.fillStyle = '#e8ecf7'; g.font = '20px sans-serif'; g.fillText(it.t, PX0 + it.x + 14, py + PH / 2 + 1);
+            g.fillStyle = '#e8ecf7'; g.font = chipFont + 'px sans-serif'; g.fillText(it.t, PX0 + it.x + (mob ? 16 : 14), py + PH / 2 + 1);
           });
         });
-        y += r.h + RG;
+        y += (mob ? (r.lines.length * (PH + PG) - PG) : r.h) + RG;
       });
     } else if (section === 'experience') {
-      var COLW = 490, COLGAP = 40, colXs = [60, 60 + COLW + COLGAP];
+      // Mobile: one full-width column. Desktop: two packed columns.
+      var COLW = mob ? (W - 96) : 490, COLGAP = 40, colXs = mob ? [48] : [60, 60 + COLW + COLGAP];
+      var nCols = colXs.length;
       function fitText(txt, maxW, px, weight) {
         var f = px; g.font = weight + ' ' + f + 'px sans-serif';
-        while (g.measureText(txt).width > maxW && f > 12) { f--; g.font = weight + ' ' + f + 'px sans-serif'; }
+        while (g.measureText(txt).width > maxW && f > (mob ? 16 : 12)) { f--; g.font = weight + ' ' + f + 'px sans-serif'; }
         return txt;
       }
-      // Measure each job, pack into the shorter column so wrapped tags never clip
-      var packed = [], colY = [8, 8];
+      var packed = [], colY = [];
+      for (var ci = 0; ci < nCols; ci++) colY[ci] = 8;
       c.jobs.forEach(function(j, i) {
         var tg = j.tags && j.tags.length ? j.tags.join(' \u00B7 ') : (j.description || '');
-        g.font = '16px sans-serif';
+        var bodyPx = mob ? 22 : 16;
+        g.font = bodyPx + 'px sans-serif';
         var lines = wrapText(g, tg, COLW);
-        if (lines.length > 3) { g.font = '14px sans-serif'; lines = wrapText(g, tg, COLW); }
-        var h = 58 + lines.length * 17 + 18;
-        var colIdx = colY[0] <= colY[1] ? 0 : 1;
-        packed.push({ j: j, i: i, lines: lines, h: h, col: colIdx, y: colY[colIdx] });
+        if (lines.length > (mob ? 4 : 3)) { g.font = (mob ? 18 : 14) + 'px sans-serif'; lines = wrapText(g, tg, COLW); bodyPx = mob ? 18 : 14; }
+        var lineH = mob ? 24 : 17;
+        var h = (mob ? 72 : 58) + lines.length * lineH + (mob ? 22 : 18);
+        var colIdx = 0;
+        if (nCols > 1) colIdx = colY[0] <= colY[1] ? 0 : 1;
+        packed.push({ j: j, i: i, lines: lines, h: h, col: colIdx, y: colY[colIdx], bodyPx: bodyPx, lineH: lineH });
         colY[colIdx] += h;
       });
-      contentH = Math.max(colY[0], colY[1]);
+      contentH = Math.max.apply(null, colY);
       packed.forEach(function(p) {
         var j = p.j, x0 = colXs[p.col], y0 = p.y, a = al(p.i, c.jobs.length);
         g.globalAlpha = a; g.textAlign = 'left';
-        g.fillStyle = '#ffffff'; fitText(j.company, COLW - 120, 26, 'bold'); g.fillText(j.company, x0, y0 + 12);
+        g.fillStyle = '#ffffff'; fitText(j.company, COLW - (mob ? 100 : 120), mob ? 32 : 26, 'bold'); g.fillText(j.company, x0, y0 + (mob ? 16 : 12));
         (j.links || []).filter(function(l) { return l.icon; }).slice(0, 5).reverse().forEach(function(l, li) {
-          drawAppIcon(g, l.icon, x0 + COLW - 30 - li * 36, y0 - 4, 28);
+          drawAppIcon(g, l.icon, x0 + COLW - (mob ? 34 : 30) - li * (mob ? 40 : 36), y0 - 2, mob ? 32 : 28);
         });
         var per = periodShort(j.period);
-        g.font = '17px sans-serif'; var pw2 = g.measureText(per).width;
-        g.textAlign = 'right'; g.fillStyle = '#8f9ab3'; g.fillText(per, x0 + COLW, y0 + 38);
-        g.textAlign = 'left'; g.fillStyle = col; fitText(j.role, COLW - pw2 - 16, 20, 'bold'); g.fillText(j.role, x0, y0 + 38);
-        g.fillStyle = '#c5cce0'; g.font = p.lines.length > 3 ? '14px sans-serif' : '16px sans-serif';
-        p.lines.forEach(function(ln, li) { g.fillText(ln, x0, y0 + 58 + li * 17); });
+        g.font = (mob ? 20 : 17) + 'px sans-serif'; var pw2 = g.measureText(per).width;
+        g.textAlign = 'right'; g.fillStyle = '#8f9ab3'; g.fillText(per, x0 + COLW, y0 + (mob ? 46 : 38));
+        g.textAlign = 'left'; g.fillStyle = col; fitText(j.role, COLW - pw2 - 16, mob ? 24 : 20, 'bold'); g.fillText(j.role, x0, y0 + (mob ? 46 : 38));
+        g.fillStyle = '#c5cce0'; g.font = p.bodyPx + 'px sans-serif';
+        p.lines.forEach(function(ln, li) { g.fillText(ln, x0, y0 + (mob ? 72 : 58) + li * p.lineH); });
         g.fillStyle = hexToRgba(col, 0.18); g.fillRect(x0, y0 + p.h - 10, COLW, 1);
       });
     }
@@ -1805,21 +1859,19 @@
     var maxScroll = Math.max(0, contentH - viewH);
     scrollY = Math.max(0, Math.min(maxScroll, scrollY));
 
-    // Edge fades + scroll cue when content overflows
     if (maxScroll > 0.5) {
       if (scrollY > 1) {
         var fg = g.createLinearGradient(0, contentTop, 0, contentTop + 28);
         fg.addColorStop(0, 'rgba(16,20,31,0.92)'); fg.addColorStop(1, 'rgba(16,20,31,0)');
-        g.fillStyle = fg; g.fillRect(24, contentTop, W - 48, 28);
+        g.fillStyle = fg; g.fillRect(20, contentTop, W - 40, 28);
       }
       if (scrollY < maxScroll - 1) {
-        var bg = g.createLinearGradient(0, contentBot - 36, 0, contentBot);
+        var bg = g.createLinearGradient(0, contentBot - 40, 0, contentBot);
         bg.addColorStop(0, 'rgba(16,20,31,0)'); bg.addColorStop(1, 'rgba(16,20,31,0.95)');
-        g.fillStyle = bg; g.fillRect(24, contentBot - 36, W - 48, 36);
-        g.fillStyle = hexToRgba(col, 0.85); g.font = '18px sans-serif'; g.textAlign = 'center';
-        g.fillText('scroll \u00B7 wheel', W / 2, contentBot - 14);
+        g.fillStyle = bg; g.fillRect(20, contentBot - 40, W - 40, 40);
+        g.fillStyle = hexToRgba(col, 0.85); g.font = (mob ? 22 : 18) + 'px sans-serif'; g.textAlign = 'center';
+        g.fillText(mob ? 'swipe to scroll' : 'scroll \u00B7 wheel', W / 2, contentBot - 14);
       }
-      // Slim scrollbar
       var trackX = W - 28, trackY = contentTop + 8, trackH = viewH - 16;
       var thumbH = Math.max(28, trackH * (viewH / Math.max(viewH, contentH)));
       var thumbY = trackY + (trackH - thumbH) * (maxScroll > 0 ? scrollY / maxScroll : 0);
@@ -1947,28 +1999,30 @@
   function buildLensPages() {
     var m = CV_DATA.meta, ab = CV_DATA.about.content, sk = CV_DATA.skills.content.categories, ex = CV_DATA.experience.content.jobs,
         ed = CV_DATA.education.content, pj = CV_DATA.projects.content.items;
-    function list(items) { return items.map(function(t) { return t.toUpperCase().slice(0, 23); }); }
+    // Slightly shorter lines on phones so the larger lens font still fits the disc
+    var cols = isMobile ? 18 : 23, bioCols = isMobile ? 20 : 24, idCols = isMobile ? 18 : 22;
+    function list(items) { return items.map(function(t) { return t.toUpperCase().slice(0, cols); }); }
     function skillPage(title, cats) {
       var l = [];
       cats.forEach(function(k) { l = l.concat(list(k.items)); });
       return { title: title, lines: l };
     }
     function careerPage(title, jobs) {
-      return { title: title, lines: jobs.map(function(j) { return (j.short + ' ' + periodYears(j.period, true)).toUpperCase().slice(0, 23); }) };
+      return { title: title, lines: jobs.map(function(j) { return (j.short + ' ' + periodYears(j.period, true)).toUpperCase().slice(0, cols); }) };
     }
     var half = Math.ceil(ex.length / 2);
     lensPages = [
-      [ { title: 'IDENTITY', lines: [m.name.toUpperCase(), ''].concat(wrapPlain(m.title.toUpperCase(), 22)).concat(['']).concat([].concat.apply([], ab.details.map(function(d) { return wrapPlain(d.text.toUpperCase(), 21); }))) },
-        { title: 'PROFILE',  lines: wrapPlain(ab.lensBio, 24) },
-        { title: 'EDUCATION', lines: [].concat.apply([], ed.degrees.map(function(d) { return wrapPlain(d.degree.toUpperCase(), 22).concat(['']).concat(wrapPlain(d.institution.replace(/\s*\(.*\)/, '').toUpperCase(), 22)).concat([periodYears(d.period)]); })) },
-        { title: 'CERTIFICATES', lines: [].concat.apply([], ed.certificates.map(function(k) { return [k.issuer.toUpperCase() + ' ' + k.date.split(' ')[1], k.name.toUpperCase().slice(0, 22), '']; })) },
+      [ { title: 'IDENTITY', lines: [m.name.toUpperCase(), ''].concat(wrapPlain(m.title.toUpperCase(), idCols)).concat(['']).concat([].concat.apply([], ab.details.map(function(d) { return wrapPlain(d.text.toUpperCase(), idCols); }))) },
+        { title: 'PROFILE',  lines: wrapPlain(ab.lensBio, bioCols) },
+        { title: 'EDUCATION', lines: [].concat.apply([], ed.degrees.map(function(d) { return wrapPlain(d.degree.toUpperCase(), idCols).concat(['']).concat(wrapPlain(d.institution.replace(/\s*\(.*\)/, '').toUpperCase(), idCols)).concat([periodYears(d.period)]); })) },
+        { title: 'CERTIFICATES', lines: [].concat.apply([], ed.certificates.map(function(k) { return [k.issuer.toUpperCase() + ' ' + k.date.split(' ')[1], k.name.toUpperCase().slice(0, cols), '']; })) },
         { title: 'CAREER 1/2', lines: careerPage('', ex.slice(0, half)).lines },
         { title: 'CAREER 2/2', lines: careerPage('', ex.slice(half)).lines } ],
       [ skillPage('MOBILE', [sk[0]]),
         skillPage('TESTING + CI', [sk[1]]),
         skillPage('APIS + DATA', [sk[2]]),
         skillPage('ARCH + WEB', [sk[3], sk[4]]),
-        { title: 'APPS', lines: pj.map(function(p) { return p.name.toUpperCase().slice(0, 22); }) } ],
+        { title: 'APPS', lines: pj.map(function(p) { return p.name.toUpperCase().slice(0, cols); }) } ],
     ];
   }
   function buildLens() {
@@ -1987,9 +2041,11 @@
       lensObjs.push({ g: g, cv: cv, tex: tex, disc: disc, rim: rim, key: -1, page: 0, t0: LENS_T0 + i * 0.4 });
     });
   }
-  var LENS_CPS = 60, LENS_T0 = 3.25, LENS_R = 0.068, LENS_CAM_D = 0.3;
+  var LENS_CPS = 60, LENS_T0 = 3.25, LENS_R = isMobile ? 0.088 : 0.068, LENS_CAM_D = 0.3;
   function drawLens(L, pages, typed, t) {
-    var page = pages[L.page], g = L.cv.getContext('2d'), S = 512, cx = 256;
+    var page = pages[L.page], g = L.cv.getContext('2d'), S = 512, cx = 256, mob = isMobile;
+    var titlePx = mob ? 32 : 27, bodyPx = mob ? 26 : 21, lineH = mob ? 34 : 29, bodyX = mob ? 72 : 86;
+    var bodyMaxY = mob ? 400 : 420, cueY = mob ? 438 : 452, dotsY = mob ? 472 : 481;
     g.clearRect(0, 0, S, S);
     var bg = g.createRadialGradient(cx, cx, 40, cx, cx, 256);
     bg.addColorStop(0, 'rgba(40,0,0,0.92)'); bg.addColorStop(1, 'rgba(14,0,0,0.96)');
@@ -2003,25 +2059,24 @@
     g.restore();
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillStyle = '#ff7a66'; g.shadowColor = '#ff2a1a'; g.shadowBlur = 10;
-    g.font = 'bold 27px ui-monospace, Menlo, monospace';
-    g.fillText(page.title, cx, 74);
-    g.shadowBlur = 0; g.fillStyle = 'rgba(255,70,50,0.6)'; g.fillRect(cx - 110, 94, 220, 2);
-    g.textAlign = 'left'; g.font = '600 21px ui-monospace, Menlo, monospace'; g.fillStyle = '#ff5a48'; g.shadowBlur = 6;
-    var y2 = 126, left2 = typed;
-    for (var i = 0; i < page.lines.length && y2 < 420; i++) {
+    g.font = 'bold ' + titlePx + 'px ui-monospace, Menlo, monospace';
+    g.fillText(page.title, cx, mob ? 70 : 74);
+    g.shadowBlur = 0; g.fillStyle = 'rgba(255,70,50,0.6)'; g.fillRect(cx - 110, mob ? 92 : 94, 220, 2);
+    g.textAlign = 'left'; g.font = '600 ' + bodyPx + 'px ui-monospace, Menlo, monospace'; g.fillStyle = '#ff5a48'; g.shadowBlur = 6;
+    var y2 = mob ? 122 : 126, left2 = typed;
+    for (var i = 0; i < page.lines.length && y2 < bodyMaxY; i++) {
       var ln = page.lines[i]; if (left2 <= 0) break;
-      g.fillText(ln.slice(0, left2), 86, y2);
-      left2 -= ln.length + 1; y2 += 29;
+      g.fillText(ln.slice(0, left2), bodyX, y2);
+      left2 -= ln.length + 1; y2 += lineH;
     }
-    // "click me" footer + page dots
     g.textAlign = 'center'; g.shadowBlur = 8;
     g.fillStyle = 'rgba(255,190,175,' + (0.65 + 0.35 * Math.sin(t * 4)) + ')';
-    g.font = 'bold 17px ui-monospace, Menlo, monospace';
-    g.fillText('▸ CLICK TO CHANGE', cx, 452);
+    g.font = 'bold ' + (mob ? 18 : 17) + 'px ui-monospace, Menlo, monospace';
+    g.fillText(mob ? '▸ TAP TO CHANGE' : '▸ CLICK TO CHANGE', cx, cueY);
     g.shadowBlur = 0;
     for (var d = 0; d < pages.length; d++) {
-      var dx = cx + (d - (pages.length - 1) / 2) * 24;
-      g.beginPath(); g.arc(dx, 481, 5, 0, Math.PI * 2);
+      var dx = cx + (d - (pages.length - 1) / 2) * (mob ? 26 : 24);
+      g.beginPath(); g.arc(dx, dotsY, mob ? 6 : 5, 0, Math.PI * 2);
       if (d === L.page) { g.fillStyle = '#ff6a55'; g.fill(); } else { g.strokeStyle = 'rgba(255,106,85,0.7)'; g.lineWidth = 2; g.stroke(); }
     }
     L.tex.needsUpdate = true;
@@ -2089,8 +2144,10 @@
   // Eyes are crest-symmetric, so centering the lenses also centers the head crest.
   var HEAD_LOOK = { yaw: -0.257, pitch: 0.1 };
   var CAM_F = new THREE.Vector3(0, 3.0, 9.6), TGT_F = new THREE.Vector3(0, 2.9, HEAD_Z);
-  var EYE_CAM = new THREE.Vector3(0, 0, 0.32);   // camera offset from the eye midpoint during the close-up
-  var HAND_CAM = new THREE.Vector3(0, 0.05, 2.5);                                                     // camera offset when reading the board
+  // Phones use larger LENS_R; keep a readable eye-mid framing distance
+  var EYE_CAM = new THREE.Vector3(0, 0, isMobile ? 0.30 : 0.32);
+  // Closer on phones so the board text fills more of the portrait viewport
+  var HAND_CAM = isMobile ? new THREE.Vector3(0, 0.02, 1.55) : new THREE.Vector3(0, 0.05, 2.5);
   var HOME_CAM = new THREE.Vector3(0, 2.9, 12.5);
   var HOME_TGT = new THREE.Vector3(0, 1.9, 0);
   var LAND = 1.1;   // second at which the ring reaches the hand
@@ -2147,10 +2204,16 @@
     lastClickTime = now; lastSection = section;
     if (kind === 'head') {
       act.eyeW = new THREE.Vector3(0, 3.06, HEAD_Z + 0.15);
-      sceneHint.textContent = 'Click an eye to change its data \u00B7 click elsewhere or press Esc to go back';
+      sceneHint.textContent = isMobile
+        ? 'Tap an eye to change its data \u00B7 tap elsewhere to go back'
+        : 'Click an eye to change its data \u00B7 click elsewhere or press Esc to go back';
       lensObjs.forEach(function(L, i) { L.page = 0; L.t0 = LENS_T0 + i * 0.4; L.key = -1; });
     }
-    if (kind === 'hand') sceneHint.textContent = 'Click anywhere or press Esc to go back';
+    if (kind === 'hand') {
+      sceneHint.textContent = isMobile
+        ? 'Swipe to scroll \u00B7 tap elsewhere to go back'
+        : 'Click anywhere or press Esc to go back';
+    }
     if (kind === 'hand' || kind === 'head' || kind === 'repair') {
       if (kind !== 'repair') { controls.enabled = false; controls.minDistance = 0.15; }
       act.cam0 = camera.position.clone();
@@ -3687,22 +3750,33 @@
     lanternSys.light.position.copy(hit);
     world.lantern.aimAt(hit);
   }
-  window.addEventListener('pointerdown', function (e) {
-    if (introActive || e.button !== 0) return;
-    if (lanternHit(e)) { lanternSys.holding = true; lanternSys.holdT0 = Date.now(); }
-  });
   window.addEventListener('pointermove', function (e) {
     if (lanternSys.holding && !lanternSys.follow && Date.now() - lanternSys.holdT0 > 180) {
       lanternSys.follow = true; lanternSys.on = true; syncLanternVisual();
     }
     if (lanternSys.follow) aimLanternFromEvent(e);
+    // Board scroll drag (controls are disabled during hand actions)
+    if (boardDrag && act && act.kind === 'hand' && act.board && !act.out) {
+      var ud = act.board.userData;
+      if (ud && ud.maxScroll > 0) {
+        var dy = e.clientY - boardDrag.y;
+        boardDrag.y = e.clientY;
+        ud.scrollY = Math.max(0, Math.min(ud.maxScroll, (ud.scrollY || 0) - dy * 1.15));
+        redrawBoard(ud, 1);
+        boardDrag.moved = true;
+      }
+    }
   });
-  window.addEventListener('pointerup', function () {
+  // lantern hold start is folded into the capture pointerdown above via lanternPointerDown hook
+  var lanternPointerDown = function (e) {
+    if (introActive || (typeof e.button === 'number' && e.button !== 0)) return;
+    if (lanternHit(e)) { lanternSys.holding = true; lanternSys.holdT0 = Date.now(); }
+  };
+  var lanternPointerUp = function () {
     if (!lanternSys.holding) return;
-    var held = Date.now() - lanternSys.holdT0;
     lanternSys.holding = false;
-    if (held < 220 && !lanternSys.follow) cycleLantern();
-  });
+    // Short-tap color cycle is handled by handleSceneTap → lanternHit (avoids double-fire).
+  };
   // sync once lighthouse API is ready
   setTimeout(syncLanternVisual, 0);
 
