@@ -1,5 +1,5 @@
 /* Cache the heavy CV assets after the first visit so the Giant is not re-downloaded. */
-var CACHE = 'cv-v1';
+var CACHE = 'cv-v2';
 var PRECACHE = [
   './',
   './index.html',
